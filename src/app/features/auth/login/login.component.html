@@ -1,0 +1,93 @@
+<div class="login-container">
+  <div class="login-box">
+    <div class="login-header">
+      <div class="shield-icon-box">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <h2>EduAsistencia</h2>
+      <p class="subtitle">Portal Oficial de Gestión y Control Escolar</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger" id="login-error-alert">
+      <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="login-form">
+      <div class="form-group">
+        <label for="email">Correo Electrónico Institucional</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="usuario@colegio.edu.pe"
+          required
+          [disabled]="isLoading"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña de Acceso</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="••••••••••••"
+          required
+          [disabled]="isLoading"
+        />
+      </div>
+
+      <div class="forgot-link-box">
+        <button type="button" class="btn-link" (click)="openRecoverModal()">¿Olvidó su contraseña?</button>
+      </div>
+
+      <button type="submit" class="btn btn-login" [disabled]="isLoading">
+        @if (isLoading) {
+          <span>Verificando credenciales...</span>
+        } @else {
+          <span>Ingresar al Sistema</span>
+        }
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <p>Sistema de Asistencia Escolar e Integración Chatbot</p>
+    </div>
+  </div>
+
+  <!-- Modal de Recuperación de Contraseña -->
+  <div *ngIf="showRecoverModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Recuperación de Contraseña</h3>
+        <button type="button" class="btn-close" (click)="closeRecoverModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Ingrese su correo electrónico institucional para enviar las instrucciones de restablecimiento de contraseña.</p>
+        
+        <div *ngIf="recoverySuccess" class="alert alert-success">{{ recoverySuccess }}</div>
+        <div *ngIf="recoveryError" class="alert alert-danger">{{ recoveryError }}</div>
+
+        <div class="form-group">
+          <label for="recoveryEmail">Correo Electrónico:</label>
+          <input type="email" id="recoveryEmail" [(ngModel)]="recoveryEmail" placeholder="usuario@colegio.edu.pe" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRecoverModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="onRecoverPassword()">Enviar Correo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+

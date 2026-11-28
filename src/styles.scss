@@ -1,0 +1,290 @@
+/* Estilos globales y tokens para el Portal Institucional Escolar (Estilo ERP Limpio) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Paleta Oficial Cliente: Blanco, Azul (#003962) y Detalles Rojo (#dc3438) */
+  --primary-color: #003962;     /* Azul Cliente */
+  --primary-dark: #002744;
+  --primary-hover: #004e85;
+  --secondary-color: #003962;   /* Azul Secundario */
+  --secondary-hover: #004e85;
+
+  /* Detalles y Destacados: Rojo Cliente */
+  --accent-red: #dc3438;        /* Rojo Cliente */
+  --accent-red-hover: #b82528;
+
+  /* Fondos y Superficies */
+  --bg-color: #f4f6f8;          /* Fondo neutro suave */
+  --surface-color: #ffffff;     /* Superficie blanca limpia */
+  --surface-subtle: #f0f4f8;    /* Encabezados y separadores */
+  --border-color: #e1e6eb;      /* Bordes sutiles y limpios */
+  --border-dark: #cbd5e0;
+
+  /* Texto de Alta Legibilidad */
+  --text-primary: #0f172a;      /* Azul Oscuro Slate / Carbón */
+  --text-secondary: #475569;    /* Gris Slate */
+  --text-muted: #64748b;        /* Gris Neutro Muted */
+
+  /* Estados Escolares */
+  --color-success: #166534;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #dc3438;      /* Rojo Alertas / Faltas */
+  --color-danger-bg: #fdf2f2;
+  --color-danger-border: #f8d7da;
+
+  --color-info: #003962;
+  --color-info-bg: #e6f0f7;
+  --color-info-border: #b3d1e6;
+
+  /* Sombras Sutiles */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+  
+  /* Bordes Rectos para Cuadros, Bordes Redondeados para Botones a 3px */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-btn: 3px;
+  --radius-full: 9999px;
+
+  /* Tipografía */
+  --font-heading: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Transiciones Estándar y Bordes Redondeados a 3px en Todos los Botones */
+a, button, input, select, textarea {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+button, .btn, input[type='button'], input[type='submit'] {
+  border-radius: 3px !important;
+}
+
+/* Scrollbar Tradicional Limpia */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #edf2f7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+/* Loading Spinner Animado */
+.loading-spinner-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 20px;
+  color: var(--primary-color);
+  gap: 14px;
+  font-weight: 600;
+
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 4px solid rgba(0, 57, 98, 0.15);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spinner-rotate 0.8s linear infinite;
+  }
+}
+
+@keyframes spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* Modales Reutilizables para CRUD (Ver, Crear, Editar) */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.modal-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 580px;
+  border-radius: 6px;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modal-fade-in 0.2s ease-out;
+
+  .modal-header {
+    background: var(--surface-subtle);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h3 {
+      font-size: 1.1rem;
+      margin: 0;
+      color: var(--primary-color);
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      &:hover { color: var(--accent-red); }
+    }
+  }
+
+  .modal-body {
+    padding: 20px;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border-color);
+    background: #fafafa;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Botones de Acción Grid (Ver, Editar, Eliminar) */
+.crud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  .btn-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 3px !important;
+    cursor: pointer;
+    gap: 4px;
+
+    &.btn-view {
+      background: #e0f2fe;
+      color: #0369a1;
+      &:hover { background: #bae6fd; }
+    }
+
+    &.btn-edit {
+      background: #fef3c7;
+      color: #b45309;
+      &:hover { background: #fde68a; }
+    }
+
+    &.btn-delete {
+      background: #fee2e2;
+      color: #b91c1c;
+      &:hover { background: #fca5a5; }
+    }
+  }
+}
+
+/* Form Control & Grid Utilities con Espaciado Confortable */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+
+  label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  &.margin-top {
+    margin-top: 22px;
+  }
+}
+
+.form-control, input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
+  padding: 10px 14px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-btn);
+  font-size: 0.92rem;
+  font-family: var(--font-body);
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(0, 57, 98, 0.12);
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 24px;
+}

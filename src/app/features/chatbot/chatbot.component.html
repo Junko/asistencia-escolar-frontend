@@ -1,0 +1,176 @@
+<div class="chatbot-simulator-panel">
+  <!-- Panel Lateral de Configuración (En móvil se puede alternar o ver arriba) -->
+  <div class="panel-info" [class.mobile-hidden]="!showMobileConfig">
+    <div class="panel-header">
+      <div class="title-with-icon">
+        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <h2>Asistente Virtual de Apoderados</h2>
+      </div>
+      <p>Canal institucional para consultas de asistencia y justificación de faltas escolares.</p>
+    </div>
+
+    <div class="phone-config">
+      <label for="phone">
+        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        Teléfono registrado del apoderado:
+      </label>
+      <input type="text" id="phone" [(ngModel)]="parentPhone" placeholder="+51999999999" />
+      <small>Asociado al estudiante matriculado para consulta de registros.</small>
+    </div>
+
+    <!-- Sugerencias de Inicio Rápido -->
+    <div class="quick-prompts-section">
+      <span class="quick-title">Comandos frecuentes:</span>
+      <div class="chips-container">
+        <button type="button" (click)="onSelectQuickReply('Asistencia')" class="chip-btn">
+          📋 Consultar Asistencia
+        </button>
+        <button type="button" (click)="onSelectQuickReply('Justificar')" class="chip-btn">
+          📝 Justificar Inasistencia
+        </button>
+        <button type="button" (click)="onSelectQuickReply('Estado')" class="chip-btn">
+          📌 Estado de Solicitudes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal del Chat (Estilo Móvil WhatsApp Web) -->
+  <div class="chat-container">
+    <!-- Cabecera del Chat -->
+    <div class="chat-header">
+      <div class="header-left">
+        <div class="avatar-bot-box">
+          <svg class="bot-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="10" rx="2"/>
+            <circle cx="12" cy="5" r="2"/>
+            <path d="M12 7v4"/>
+            <line x1="8" y1="16" x2="8.01" y2="16"/>
+            <line x1="16" y1="16" x2="16.01" y2="16"/>
+          </svg>
+        </div>
+        <div class="header-info">
+          <h3>Asistente Virtual EduAsistencia</h3>
+          <span class="status-dot">
+            <span class="dot"></span> En línea | Sistema Inteligente
+          </span>
+        </div>
+      </div>
+
+      <!-- Botón Móvil para alternar configuración del número -->
+      <button type="button" class="btn-toggle-config-mobile" (click)="toggleMobileConfig()" title="Ajustes de teléfono">
+        📱
+      </button>
+    </div>
+
+    <!-- Historial de Mensajes y Burbujas con Smooth Scroll -->
+    <div #chatMessagesContainer class="chat-messages">
+      @for (message of chatHistory; track message.id || $index) {
+        <div class="message-bubble" [ngClass]="message.sender === 'parent' ? 'msg-parent' : 'msg-bot'">
+          <div class="bubble-content">
+
+            <!-- Vista Previa de Imagen Adjunta (Si es imagen) -->
+            <div *ngIf="message.documentUrl && message.fileType === 'image'" class="attachment-image-card" (click)="openDocument(message.documentUrl)">
+              <img [src]="message.documentUrl" alt="Evidencia médica" class="preview-img" />
+              <div class="img-overlay">
+                <span>🔍 Toca para ampliar</span>
+              </div>
+            </div>
+
+            <!-- Vista Previa de Documento PDF (Si es PDF u otro) -->
+            <div *ngIf="message.documentUrl && message.fileType !== 'image'" class="attachment-file-card" (click)="openDocument(message.documentUrl)">
+              <div class="file-icon-box">
+                <span class="pdf-icon">📄 PDF</span>
+              </div>
+              <div class="file-info-text">
+                <span class="filename">{{ message.fileName || 'Evidencia_Justificacion.pdf' }}</span>
+                <span class="file-action">Documento médico adjunto • Ver archivo</span>
+              </div>
+            </div>
+
+            <!-- Texto del Mensaje -->
+            <p class="bubble-text">{{ message.text }}</p>
+
+            <!-- Hora y Confirmación de Lectura -->
+            <div class="bubble-meta">
+              <span class="time">{{ message.timestamp | date:'shortTime' }}</span>
+              <span *ngIf="message.sender === 'parent'" class="checkmarks">✓✓</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Indicador de "Escribiendo..." (Typing Indicator con 3 puntitos animados) -->
+      @if (isTyping) {
+        <div class="message-bubble msg-bot typing-indicator-bubble">
+          <div class="bubble-content typing-content">
+            <span class="typing-label">EduAsistencia está escribiendo</span>
+            <div class="dots-box">
+              <span class="dot-bounce"></span>
+              <span class="dot-bounce"></span>
+              <span class="dot-bounce"></span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Respuestas Rápidas (Chips / Quick Replies Dinámicos al final) -->
+      <div *ngIf="activeQuickReplies.length > 0 && !isTyping" class="quick-replies-container">
+        @for (chip of activeQuickReplies; track chip) {
+          <button 
+            type="button" 
+            class="quick-reply-chip" 
+            (click)="onSelectQuickReply(chip)"
+            [disabled]="isSending || isTyping">
+            {{ chip }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Banner de Previsualización de Archivo Seleccionado antes de enviar -->
+    <div *ngIf="attachedFileName" class="attachment-preview-banner">
+      <div class="banner-file-details">
+        <span class="banner-icon">{{ attachedFileType === 'image' ? '🖼️' : '📄' }}</span>
+        <div class="banner-texts">
+          <strong class="banner-name">{{ attachedFileName }}</strong>
+          <small class="banner-hint">Archivo listo para ser enviado con su mensaje</small>
+        </div>
+      </div>
+      <button type="button" class="btn-remove-attach" (click)="removeAttachment()" title="Quitar archivo">✕</button>
+    </div>
+
+    <!-- Barra Inferior de Entrada (Input Bar WhatsApp Style) -->
+    <form (ngSubmit)="onSendMessage()" class="chat-input-bar">
+      <!-- Botón Clip para Adjuntar Foto o PDF -->
+      <label class="btn-attach-clip" title="Adjuntar Receta, Certificado Médico o PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        </svg>
+        <input type="file" (change)="onFileSelected($event)" accept="image/*,.pdf" hidden />
+      </label>
+
+      <!-- Input de Texto -->
+      <input
+        type="text"
+        [(ngModel)]="messageText"
+        name="messageText"
+        placeholder="Escribe un mensaje..."
+        [disabled]="isSending || isTyping"
+        autocomplete="off"
+      />
+
+      <!-- Botón Enviar Mensaje -->
+      <button type="submit" [disabled]="(isSending || isTyping) || (!messageText.trim() && !attachedDocumentUrl)">
+        <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+</div>

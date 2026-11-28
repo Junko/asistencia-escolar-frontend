@@ -1,0 +1,313 @@
+<div class="justifications-container">
+  <!-- TARJETAS DE MÉTRICAS DE JUSTIFICACIONES -->
+  <div class="kpi-summary-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+    <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #8b5cf6;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Justificaciones</span>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem;">{{ totalJustificationsCount }}</div>
+      <small style="color: #94a3b8;">Mes de Agosto</small>
+    </div>
+
+    <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #10b981;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Recibidas y Aprobadas</span>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem;">{{ approvedJustificationsCount }}</div>
+      <small style="color: #10b981; font-weight: 600;">100% aprobadas (0 rechazadas)</small>
+    </div>
+
+    <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #0284c7;">
+      <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">
+        {{ selectedDateFilter === 'ALL' ? 'Asistencia Diaria Promedio' : 'Asistencia ' + formatDateLabel(selectedDateFilter) }}
+      </span>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #0369a1; margin-top: 0.2rem;">{{ dailyAttendanceRate }}%</div>
+      <small style="color: #0284c7; font-weight: 600;">{{ dailyAttendanceDetail }}</small>
+    </div>
+  </div>
+
+  <div class="toolbar-action-right">
+    @if (currentUser()?.rol === 'padre') {
+      <a routerLink="/chatbot" class="btn-primary-action btn-chatbot-nav">
+        Justificar Inasistencia en Chatbot
+      </a>
+    } @else {
+      <button *ngIf="!showForm" class="btn-primary-action" (click)="openForm()">
+        + Nueva Justificación
+      </button>
+      <button *ngIf="showForm" class="btn-secondary-action" (click)="closeForm()">
+        Volver al Historial
+      </button>
+    }
+  </div>
+
+  @if (currentUser()?.rol === 'padre') {
+    <div class="alert alert-info">
+      <strong>Nota para el Apoderado:</strong> Las solicitudes de justificación se registran a través de nuestro 
+      <a routerLink="/chatbot" class="alert-link">Agente Virtual / Chatbot</a>. En este panel puede verificar el estado y respuesta de sus solicitudes.
+    </div>
+  }
+
+  <div *ngIf="message" class="alert alert-success">{{ message }}</div>
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <!-- Vista 1: Formulario Full-Width (Creación) -->
+  <div *ngIf="showForm" class="single-view-container">
+    <div class="card card-form">
+      <div class="card-header">
+        <h3>Registrar Nueva Solicitud de Justificación</h3>
+      </div>
+      <div class="card-body">
+        <form (ngSubmit)="submitJustification()" class="justification-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="studentSelect">Estudiante:</label>
+              <select id="studentSelect" [(ngModel)]="newJustification.studentId" name="studentId" class="form-control">
+                <option *ngFor="let s of students" [value]="s.id">
+                  {{ s.firstName }} {{ s.lastName }} - DNI {{ s.dni }} ({{ s.course?.name || 'Sin Aula' }})
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="absenceDate">Fecha de Inasistencia:</label>
+              <input type="date" id="absenceDate" [(ngModel)]="newJustification.absenceDate" name="absenceDate" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="channelSelect">Canal de Recepción:</label>
+              <select id="channelSelect" [(ngModel)]="newJustification.channel" name="channel" class="form-control">
+                <option value="web">Portal Web Escolar</option>
+                <option value="chatbot">Agente Virtual / Chatbot</option>
+                <option value="presencial">Mesa de Partes Presencial</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group margin-top">
+            <label for="reasonText">Motivo Escrito de la Inasistencia (Detalle del Apoderado):</label>
+            <textarea id="reasonText" [(ngModel)]="newJustification.reason" name="reason" rows="3" placeholder="Describa el motivo escrito de salud, personal o administrativo..." class="form-control"></textarea>
+          </div>
+
+          <div class="form-group margin-top file-upload-box">
+            <label for="docFile">Adjuntar Comprobante / Receta Médica / Documento (Imagen o PDF):</label>
+            <input type="file" id="docFile" (change)="onFileSelected($event)" class="form-control" accept="image/*,.pdf,.doc,.docx" />
+            <small *ngIf="newJustification.documentUrl" class="file-success-msg">
+              ✓ Documento listo para adjuntar
+            </small>
+          </div>
+
+          <div class="form-actions margin-top">
+            <button type="button" class="btn-cancel" (click)="closeForm()">Cancelar</button>
+            <button type="submit" class="btn-submit">
+              Guardar Justificación
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista 2: Tabla de Justificaciones Registradas (Lista por defecto) -->
+  <div *ngIf="!showForm" class="single-view-container">
+    <div class="card">
+      <div class="card-header">
+        <h3>Historial y Estado de Solicitudes ({{ filteredJustifications.length }})</h3>
+      </div>
+      <div class="card-body">
+        <!-- Spinner Animado -->
+        <div *ngIf="loading" class="loading-spinner-box">
+          <div class="spinner"></div>
+          <p>Cargando lista de justificaciones...</p>
+        </div>
+
+        <!-- Barra de Filtros de Justificaciones (Filtro por Día y por Hijo) -->
+        <div class="filter-card" style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 16px; background: #f8fafc; padding: 14px 20px; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label for="justDateFilter" style="font-size: 0.8rem; font-weight: 700; color: #003962;">Filtrar por Día:</label>
+            <select id="justDateFilter" [(ngModel)]="selectedDateFilter" (change)="onFilterChange()" class="form-control" style="font-weight: 600; min-width: 250px; background: #fff; padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+              <option value="ALL">Todo el Mes de Agosto</option>
+              <option value="2026-08-14">14/08/2026 - Viernes</option>
+              <option value="2026-08-18">18/08/2026 - Martes</option>
+              <option value="2026-08-17">17/08/2026 - Lunes</option>
+              <option value="2026-08-13">13/08/2026 - Jueves</option>
+              <option value="2026-08-12">12/08/2026 - Miércoles</option>
+              <option value="2026-08-11">11/08/2026 - Martes</option>
+              <option value="2026-08-10">10/08/2026 - Lunes</option>
+            </select>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label for="customJustDate" style="font-size: 0.8rem; font-weight: 700; color: #003962;">O elegir fecha calendario:</label>
+            <input type="date" id="customJustDate" [(ngModel)]="customDateInput" (change)="onCustomDateChange()" class="form-control" style="padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px;" />
+          </div>
+
+          <!-- Filtro por Hijo para Padres con Múltiples Hijos -->
+          <div *ngIf="currentUser()?.rol === 'padre' && students.length > 1" style="display: flex; flex-direction: column; gap: 4px;">
+            <label for="childFilter" style="font-size: 0.8rem; font-weight: 700; color: #003962;">Filtrar por Hijo:</label>
+            <select id="childFilter" [(ngModel)]="selectedChildFilter" (change)="onFilterChange()" class="form-control" style="font-weight: 600; min-width: 220px; background: #fff; padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
+              <option value="ALL">Todos los Hijos</option>
+              <option *ngFor="let child of students" [value]="child.id">
+                {{ child.firstName }} {{ child.lastName }}
+              </option>
+            </select>
+          </div>
+
+          <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+            <button *ngIf="selectedDateFilter !== 'ALL' || selectedChildFilter !== 'ALL'" type="button" (click)="resetFilters()" class="btn" style="background: #e2e8f0; color: #334155; font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer;">
+              Restablecer Filtros
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="!loading && justifications.length === 0" class="empty-state">
+          <p>No hay solicitudes de justificación registradas en el sistema.</p>
+        </div>
+
+        <div *ngIf="!loading && justifications.length > 0 && filteredJustifications.length === 0" class="empty-state">
+          <p>No se encontraron justificaciones para el hijo seleccionado.</p>
+        </div>
+
+        <div *ngIf="!loading && filteredJustifications.length > 0" class="table-wrapper">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th style="min-width: 140px;">Estudiante</th>
+                <th style="min-width: 130px;">Aula / Horario</th>
+                <th style="min-width: 105px;">Fecha Falta</th>
+                <th style="min-width: 125px;">Fecha Registro</th>
+                <th style="min-width: 220px; max-width: 320px;">Motivo Escrito</th>
+                <th style="min-width: 120px; text-align: center;">Doc. Adjunto</th>
+                <th style="min-width: 95px;">Estado</th>
+                <th style="min-width: 170px; text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of filteredJustifications">
+                <!-- 1. Estudiante -->
+                <td>
+                  <div class="bold">{{ item.student?.firstName }} {{ item.student?.lastName }}</div>
+                  <div class="sub-text">DNI: {{ item.student?.dni || 'N/A' }}</div>
+                </td>
+
+                <!-- 2. Aula / Horario -->
+                <td>
+                  <span class="course-chip">{{ item.student?.course?.name || 'Sin Aula' }}</span>
+                  <div class="sub-text">Turno Mañana</div>
+                </td>
+
+                <!-- 3. Fecha Inasistencia -->
+                <td class="bold center-text">{{ item.absenceDate }}</td>
+
+                <!-- 4. Fecha Registro -->
+                <td class="sub-text">
+                  {{ item.registeredAt ? (item.registeredAt | date:'dd/MM/yyyy HH:mm') : 'N/A' }}
+                </td>
+
+                <!-- 5. Motivo Escrito -->
+                <td>
+                  <div class="reason-text-cell">{{ item.reason }}</div>
+                </td>
+
+                <!-- 6. Documento Adjunto con Ícono PDF / Imagen -->
+                <td class="center-text">
+                  @if (item.documentUrl) {
+                    <button type="button" class="btn-doc-link" [class.is-pdf]="isPdf(item.documentUrl)" [class.is-img]="isImage(item.documentUrl)" (click)="openDocumentUrl(item.documentUrl)" title="Abrir evidencia en nueva ventana">
+                      <svg *ngIf="isPdf(item.documentUrl)" class="file-type-icon pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M9 15v-4h2.5a1.5 1.5 0 0 1 0 3H9"/>
+                      </svg>
+                      <svg *ngIf="isImage(item.documentUrl) || (!isPdf(item.documentUrl) && !isImage(item.documentUrl))" class="file-type-icon img" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                      </svg>
+                      <span>{{ isPdf(item.documentUrl) ? 'PDF' : 'Imagen' }}</span>
+                    </button>
+                  } @else {
+                    <span class="no-doc">-</span>
+                  }
+                </td>
+
+                <!-- 7. Estado -->
+                <td>
+                  <span class="status-badge" [ngClass]="item.status">
+                    {{ item.status | uppercase }}
+                  </span>
+                </td>
+
+                <!-- 9. Acciones -->
+                <td class="center-text">
+                  <div class="crud-actions">
+                    <button type="button" class="btn-action-clean btn-view" (click)="openViewModal(item)" title="Ver detalle completo">
+                      Ver
+                    </button>
+
+                    @if (currentUser()?.rol !== 'padre') {
+                      <button 
+                        type="button"
+                        class="btn-action-clean btn-approve"
+                        *ngIf="item.status !== 'aprobado'"
+                        (click)="updateStatus(item, 'aprobado')"
+                        title="Aprobar Justificación">
+                        Aprobar
+                      </button>
+                      <button 
+                        type="button"
+                        class="btn-action-clean btn-reject"
+                        *ngIf="item.status !== 'rechazado'"
+                        (click)="updateStatus(item, 'rechazado')"
+                        title="Rechazar Justificación">
+                        Rechazar
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ver Detalle de Justificación y Adjunto -->
+  <div *ngIf="showViewModal && selectedJustification" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Detalle de Solicitud #{{ selectedJustification.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeViewModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-info-grid">
+          <div><strong>Estudiante:</strong> {{ selectedJustification.student?.firstName }} {{ selectedJustification.student?.lastName }}</div>
+          <div><strong>DNI:</strong> <code>{{ selectedJustification.student?.dni }}</code></div>
+          <div><strong>Aula / Grado:</strong> {{ selectedJustification.student?.course?.name || 'N/A' }}</div>
+          <div><strong>Fecha Inasistencia:</strong> {{ selectedJustification.absenceDate }}</div>
+          <div><strong>Fecha Registro:</strong> {{ selectedJustification.registeredAt ? (selectedJustification.registeredAt | date:'dd/MM/yyyy HH:mm') : 'N/A' }}</div>
+          <div><strong>Canal de Envío:</strong> <span class="channel-tag">{{ selectedJustification.channel | uppercase }}</span></div>
+          <div><strong>Estado Actual:</strong> <span class="status-badge" [ngClass]="selectedJustification.status">{{ selectedJustification.status | uppercase }}</span></div>
+          
+          <div class="modal-reason-box">
+            <strong>Motivo Escrito del Apoderado:</strong>
+            <p class="reason-text-cell" style="margin-top: 6px; font-size: 0.9rem; color: var(--text-primary);">{{ selectedJustification.reason }}</p>
+          </div>
+
+
+
+          <div *ngIf="selectedJustification.documentUrl" class="modal-doc-box">
+            <strong>Documento / Evidencia Adjunta:</strong>
+            <div style="margin-top: 6px;">
+              <button type="button" class="btn-doc-link" (click)="openDocumentUrl(selectedJustification.documentUrl)">
+                Abrir Evidencia en Nueva Ventana
+              </button>
+            </div>
+          </div>
+          <div *ngIf="!selectedJustification.documentUrl" style="color: var(--text-muted); font-size: 0.85rem;">
+            No se incluyó imagen o documento adjunto.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeViewModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>

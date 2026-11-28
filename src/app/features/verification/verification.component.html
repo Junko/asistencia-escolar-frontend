@@ -1,0 +1,166 @@
+<div class="verification-container">
+  <!-- Tarjetas KPI Resumen de la Fecha -->
+  <div class="metrics-summary">
+    <div class="summary-item total">
+      <span class="label">Total 3ro Sec:</span>
+      <span class="value">{{ isWeekend ? 0 : historyRecords.length }}</span>
+    </div>
+    <div class="summary-item present">
+      <span class="label">Presentes:</span>
+      <span class="value">{{ isWeekend ? 0 : countPresent }}</span>
+    </div>
+    <div class="summary-item late">
+      <span class="label">Tardanzas:</span>
+      <span class="value">{{ isWeekend ? 0 : countLate }}</span>
+    </div>
+    <div class="summary-item absent">
+      <span class="label">Ausentes:</span>
+      <span class="value">{{ isWeekend ? 0 : countAbsent }}</span>
+    </div>
+    <div class="summary-item justified">
+      <span class="label">Justificados:</span>
+      <span class="value">{{ isWeekend ? 0 : countJustified }}</span>
+    </div>
+  </div>
+
+  <!-- Barra de Filtros del Historial -->
+  <div class="filter-card">
+    <div class="filter-item">
+      <label for="courseHist">Curso / Aula:</label>
+      <select id="courseHist" [(ngModel)]="selectedCourseId" (change)="loadHistory()">
+        <option *ngFor="let c of courses" [value]="c.id">{{ c.name }} ({{ c.level }})</option>
+        <option *ngIf="courses.length === 0" [value]="1">3ro de Secundaria</option>
+      </select>
+    </div>
+
+    <div class="filter-item">
+      <label for="shiftFilter">Filtrar por Turno:</label>
+      <select id="shiftFilter" [(ngModel)]="selectedShift" (change)="applyFilter()">
+        <option value="todos">Todos los Turnos</option>
+        <option value="mañana">Turno Mañana</option>
+        <option value="tarde">Turno Tarde</option>
+      </select>
+    </div>
+
+    <div class="filter-item">
+      <label for="dateHist">Fecha:</label>
+      <input type="date" id="dateHist" [(ngModel)]="selectedDate" (change)="loadHistory()" class="date-input" />
+    </div>
+
+    <div class="filter-item">
+      <label for="statusFilter">Filtrar por Estado:</label>
+      <select id="statusFilter" [(ngModel)]="selectedStatus" (change)="applyFilter()">
+        <option value="todos">Todos los Estados</option>
+        <option value="presente">Presentes</option>
+        <option value="tarde">Tardanzas</option>
+        <option value="ausente">Ausentes</option>
+        <option value="justificado">Justificados</option>
+      </select>
+    </div>
+  </div>
+
+  <div *ngIf="message" class="alert alert-success">{{ message }}</div>
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <!-- Alerta informativa para fines de semana -->
+  <div *ngIf="isWeekend" class="alert" style="background: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 500;">
+    Información: La fecha seleccionada ({{ selectedDate }}) corresponde a <strong>{{ dayName }} (Fin de semana)</strong>. Es un día no lectivo, por lo cual no se registran asistencias ni faltas para los estudiantes.
+  </div>
+
+  <div *ngIf="!isWeekend && !loading && historyRecords.length === 0" class="alert" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 500;">
+    Información: No se encontraron registros de toma de asistencia en el sistema para la fecha seleccionada ({{ selectedDate }}).
+  </div>
+
+  <!-- Tabla Histórica de Registro de Asistencia -->
+  <div class="card">
+    <div class="card-header">
+      <h3>Historial General de Asistencia del Día</h3>
+    </div>
+    <div class="card-body">
+      <div *ngIf="loading" class="loading-state">
+        <p>Cargando historial de asistencias de la fecha...</p>
+      </div>
+
+      <div *ngIf="!loading && isWeekend" class="empty-state" style="padding: 40px 20px; text-align: center;">
+        <h4 style="color: #0369a1; margin-bottom: 8px; font-size: 1.15rem;">Fin de semana ({{ dayName }})</h4>
+        <p style="color: #64748b; max-width: 520px; margin: 0 auto; font-size: 0.95rem;">
+          No hay clases en fines de semana. Las inasistencias solo se computan en días lectivos escolares hábiles (lunes a viernes).
+        </p>
+      </div>
+
+      <div *ngIf="!loading && !isWeekend && filteredRecords.length === 0" class="empty-state" style="padding: 40px 20px; text-align: center;">
+        <h4 style="color: #475569; margin-bottom: 8px; font-size: 1.15rem;">Sin registros de asistencia</h4>
+        <p style="color: #64748b; max-width: 520px; margin: 0 auto; font-size: 0.95rem;">
+          No se encontraron registros de asistencia guardados para los criterios seleccionados en esta fecha.
+        </p>
+      </div>
+
+      <div *ngIf="!loading && filteredRecords.length > 0" class="table-wrapper">
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th style="width: 11%;">Fecha</th>
+              <th style="width: 23%;">Estudiante</th>
+              <th style="width: 14%;">Aula / Grado</th>
+              <th style="width: 16%;">Turno / Entrada</th>
+              <th style="width: 13%;">Duración Registro</th>
+              <th style="width: 11%;">Estado</th>
+              <th style="width: 12%;">Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredRecords">
+              <td class="bold">{{ item.date }}</td>
+              <td>
+                <div class="bold">{{ item.student?.firstName }} {{ item.student?.lastName }}</div>
+                <small style="color: var(--text-muted);">DNI: {{ item.student?.dni }}</small>
+              </td>
+              <td><span class="course-chip">{{ item.student?.course?.name || 'Secundaria' }}</span></td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span *ngIf="(item.shift || item.student?.shift) === 'mañana'"
+                    style="background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">
+                    MAÑANA
+                  </span>
+                  <span *ngIf="(item.shift || item.student?.shift) === 'tarde'"
+                    style="background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">
+                    TARDE
+                  </span>
+                </div>
+                <div *ngIf="item.checkInTime" style="margin-top: 4px;">
+                  <span class="time-badge"
+                    style="background: rgba(0, 57, 98, 0.1); color: #003962; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.85rem;">
+                    {{ item.checkInTime }}
+                  </span>
+                </div>
+                <div *ngIf="!item.checkInTime" style="margin-top: 4px; color: #dc2626; font-size: 0.8rem; font-weight: 600;">
+                  --:-- (Falta)
+                </div>
+              </td>
+              <td>
+                <div *ngIf="item.sessionDurationSeconds || item.durationSeconds"
+                  style="display: inline-flex; align-items: center; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 0.82rem;">
+                  {{ item.sessionDurationSeconds || item.durationSeconds }} seg
+                </div>
+                <div *ngIf="!(item.sessionDurationSeconds || item.durationSeconds)"
+                  style="color: var(--text-muted); font-size: 0.8rem;">
+                  --
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" [ngClass]="item.status">
+                  {{ item.status | uppercase }}
+                </span>
+              </td>
+              <td>
+                <div class="obs-cell">
+                  {{ item.justificationReason || '-' }}
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

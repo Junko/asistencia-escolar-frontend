@@ -1,0 +1,207 @@
+<div class="users-container">
+  <div class="toolbar-action-right">
+    <button *ngIf="!showForm" class="btn-primary-action" (click)="openForm()">
+      + Crear Nuevo Usuario
+    </button>
+    <button *ngIf="showForm" class="btn-secondary-action" (click)="closeForm()">
+      Volver a la Lista
+    </button>
+  </div>
+
+  <div *ngIf="message" class="alert alert-success">{{ message }}</div>
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <!-- Vista 1: Formulario Full-Width (Creación) -->
+  <div *ngIf="showForm" class="single-view-container">
+    <div class="card card-form">
+      <div class="card-header">
+        <h3>Registrar Nuevo Usuario del Sistema</h3>
+      </div>
+      <div class="card-body">
+        <form (ngSubmit)="createUser()" class="user-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName">Nombres:</label>
+              <input type="text" id="firstName" [(ngModel)]="newUser.firstName" name="firstName" required placeholder="Ej. Carlos" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="lastName">Apellidos:</label>
+              <input type="text" id="lastName" [(ngModel)]="newUser.lastName" name="lastName" required placeholder="Ej. Mendoza" class="form-control" />
+            </div>
+          </div>
+
+          <div class="form-group margin-top">
+            <label for="email">Correo Electrónico:</label>
+            <input type="email" id="email" [(ngModel)]="newUser.email" name="email" required placeholder="docente@colegio.com" class="form-control" />
+          </div>
+
+          <div class="form-row margin-top">
+            <div class="form-group">
+              <label for="password">Contraseña de Acceso:</label>
+              <input type="password" id="password" [(ngModel)]="newUser.password" name="password" required placeholder="******" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="rolSelect">Rol en el Sistema:</label>
+              <select id="rolSelect" [(ngModel)]="newUser.rolId" name="rolId" class="form-control">
+                <option [value]="1">Administrador (Acceso Total)</option>
+                <option [value]="2">Docente / Auxiliar</option>
+                <option [value]="3">Padre / Apoderado Web</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions margin-top">
+            <button type="button" class="btn-cancel" (click)="closeForm()">Cancelar</button>
+            <button type="submit" class="btn-submit">
+              + Guardar Usuario
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista 2: Tabla de Usuarios (Lista por Defecto) -->
+  <div *ngIf="!showForm" class="single-view-container">
+    <div class="card">
+      <div class="card-header">
+        <h3>Usuarios del Sistema ({{ users.length }})</h3>
+      </div>
+      <div class="card-body">
+        <!-- Spinner Animado -->
+        <div *ngIf="loading" class="loading-spinner-box">
+          <div class="spinner"></div>
+          <p>Cargando lista de usuarios...</p>
+        </div>
+
+        <div *ngIf="!loading && users.length === 0" class="empty-state">
+          <p>No se registraron otros usuarios en el sistema.</p>
+        </div>
+
+        <div *ngIf="!loading && users.length > 0" class="table-wrapper">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Usuario</th>
+                <th>Correo Electrónico</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th style="text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let u of users">
+                <td><code>#{{ u.id }}</code></td>
+                <td class="bold">{{ u.firstName }} {{ u.lastName }}</td>
+                <td><code class="code">{{ u.email }}</code></td>
+                <td>
+                  <span class="role-badge" [ngClass]="u.rol?.name || 'docente'">
+                    {{ (u.rol?.name || 'docente') | uppercase }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-active" *ngIf="u.isActive">Activo</span>
+                  <span class="status-inactive" *ngIf="!u.isActive">Inactivo</span>
+                </td>
+                <td class="center-text">
+                  <div class="crud-actions">
+                    <button *ngIf="u.rol?.name === 'padre' || u.rol?.id === 3 || u.rol_id === 3" type="button" class="btn-action-icon" style="background: #10b981; color: #fff;" (click)="registerStudentForParent(u)" title="Matricular Hijo para este Apoderado">
+                      + Matricular Hijo
+                    </button>
+                    <button type="button" class="btn-action-icon btn-view" (click)="openViewModal(u)" title="Ver detalle">
+                      Ver
+                    </button>
+                    <button type="button" class="btn-action-icon btn-edit" (click)="openEditModal(u)" title="Editar usuario">
+                      Editar
+                    </button>
+                    <button type="button" class="btn-action-icon btn-delete" (click)="deleteUser(u.id)" title="Eliminar usuario">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 1: Ver Detalle de Usuario -->
+  <div *ngIf="showViewModal && selectedUser" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Detalle de Usuario #{{ selectedUser.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeViewModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div><strong>Nombres:</strong> {{ selectedUser.firstName }}</div>
+          <div><strong>Apellidos:</strong> {{ selectedUser.lastName }}</div>
+          <div><strong>Correo Electrónico:</strong> <code>{{ selectedUser.email }}</code></div>
+          <div><strong>Rol en Sistema:</strong> <span class="role-badge">{{ (selectedUser.rol?.name || 'docente') | uppercase }}</span></div>
+          <div><strong>Estado:</strong> <span [class]="selectedUser.isActive ? 'status-active' : 'status-inactive'">{{ selectedUser.isActive ? 'Activo' : 'Inactivo' }}</span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeViewModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Editar Usuario -->
+  <div *ngIf="showEditModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Editar Usuario #{{ editUser.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeEditModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="saveEditUser()" id="editUserForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editFirstName">Nombres:</label>
+              <input type="text" id="editFirstName" [(ngModel)]="editUser.firstName" name="editFirstName" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="editLastName">Apellidos:</label>
+              <input type="text" id="editLastName" [(ngModel)]="editUser.lastName" name="editLastName" required class="form-control" />
+            </div>
+          </div>
+
+          <div class="form-group margin-top">
+            <label for="editEmail">Correo Electrónico:</label>
+            <input type="email" id="editEmail" [(ngModel)]="editUser.email" name="editEmail" required class="form-control" />
+          </div>
+
+          <div class="form-row margin-top">
+            <div class="form-group">
+              <label for="editPassword">Nueva Contraseña (Dejar en blanco para no cambiar):</label>
+              <input type="password" id="editPassword" [(ngModel)]="editUser.password" name="editPassword" placeholder="••••••••" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="editRolSelect">Rol:</label>
+              <select id="editRolSelect" [(ngModel)]="editUser.rolId" name="editRolId" class="form-control">
+                <option [value]="1">Administrador</option>
+                <option [value]="2">Docente / Auxiliar</option>
+                <option [value]="3">Padre / Apoderado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group margin-top">
+            <label>
+              <input type="checkbox" [(ngModel)]="editUser.isActive" name="editIsActive" />
+              Cuenta de Usuario Activa
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeEditModal()">Cancelar</button>
+        <button type="submit" form="editUserForm" class="btn-submit">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,729 @@
+<div class="academic-container">
+  <!-- Navegación por Pestañas -->
+  <div class="tab-bar">
+    <button class="tab-btn" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'">
+      Nómina de Estudiantes
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'courses'" (click)="activeTab = 'courses'">
+      Aulas y Secciones
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'schedules'" (click)="activeTab = 'schedules'">
+      Horarios Escolares
+    </button>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+  <!-- Pestaña 1: Estudiantes -->
+  <div *ngIf="activeTab === 'students'" class="tab-content">
+    <div class="section-toolbar">
+      <h3>Estudiantes Matriculados</h3>
+      <button *ngIf="!showStudentForm" class="btn-primary-action" (click)="openStudentForm()">
+        + Matricular Estudiante
+      </button>
+      <button *ngIf="showStudentForm" class="btn-secondary-action" (click)="closeStudentForm()">
+        Volver a la Nómina
+      </button>
+    </div>
+
+    <!-- Formulario Form (Creación) -->
+    <div *ngIf="showStudentForm" class="single-view-container">
+      <div class="card card-form">
+        <div class="card-header">
+          <h3>Registrar / Matricular Nuevo Estudiante</h3>
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="createStudent()" class="form-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="firstName">Nombre del Alumno:</label>
+                <input type="text" id="firstName" [(ngModel)]="newStudent.firstName" name="firstName" required placeholder="Ej. Juan Andrés" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="lastName">Apellidos:</label>
+                <input type="text" id="lastName" [(ngModel)]="newStudent.lastName" name="lastName" required placeholder="Ej. Pérez Quispe" class="form-control" />
+              </div>
+            </div>
+
+            <div class="form-row margin-top">
+              <div class="form-group">
+                <label for="dni">DNI Alumno:</label>
+                <input type="text" id="dni" [(ngModel)]="newStudent.dni" name="dni" required placeholder="72839401" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="courseSelect">Aula / Grado:</label>
+                <select id="courseSelect" [(ngModel)]="newStudent.courseId" name="courseId" class="form-control">
+                  <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.name }} ({{ c.level }})</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="shiftSelect">Turno Escolar:</label>
+                <select id="shiftSelect" [(ngModel)]="newStudent.shift" name="shift" class="form-control">
+                  <option value="mañana">Turno Mañana</option>
+                  <option value="tarde">Turno Tarde</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row margin-top" style="background: rgba(99, 102, 241, 0.05); padding: 12px; border-radius: 8px; border: 1px dashed rgba(99, 102, 241, 0.3);">
+              <div class="form-group" style="width: 100%;">
+                <label for="parentUserSelect" style="color: #6366f1; font-weight: 600;">Vincular a Cuenta de Usuario Padre Registrada (Combobox):</label>
+                <select id="parentUserSelect" [(ngModel)]="newStudent.parentUserId" (ngModelChange)="onParentSelect($event)" name="parentUserId" class="form-control">
+                  <option [ngValue]="null">-- Seleccionar Usuario Padre Registrado --</option>
+                  <option *ngFor="let p of parentUsers" [ngValue]="p.id">
+                    {{ p.firstName }} {{ p.lastName }} ({{ p.email }})
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row margin-top">
+              <div class="form-group">
+                <label for="gName">Nombre Apoderado:</label>
+                <input type="text" id="gName" [(ngModel)]="newStudent.guardianName" name="guardianName" required placeholder="Ej. María Quispe" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="gPhone">Teléfono Apoderado (Chatbot):</label>
+                <input type="text" id="gPhone" [(ngModel)]="newStudent.guardianPhone" name="guardianPhone" required placeholder="+51999999999" class="form-control" />
+              </div>
+            </div>
+
+            <div class="form-actions margin-top">
+              <button type="button" class="btn-cancel" (click)="closeStudentForm()">Cancelar</button>
+              <button type="submit" class="btn-submit">
+                Guardar Matrícula
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Estudiantes (Lista por defecto) -->
+    <div *ngIf="!showStudentForm" class="single-view-container">
+      <div class="card">
+        <div class="card-header">
+          <h3>Nómina Actual de Estudiantes ({{ filteredStudents.length }})</h3>
+        </div>
+        <div class="card-body">
+          <div *ngIf="loading" class="loading-spinner-box">
+            <div class="spinner"></div>
+            <p>Cargando lista de estudiantes...</p>
+          </div>
+
+          <!-- Barra de Filtros por Aula y Turno -->
+          <div *ngIf="!loading && students.length > 0" class="filter-bar" style="display: flex; gap: 1rem; align-items: center; background: #f8fafc; padding: 0.85rem 1.25rem; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="filterCourseSelect" style="font-weight: 700; color: #003962; font-size: 0.88rem;">🏫 Filtrar por Aula / Grado:</label>
+              <select id="filterCourseSelect" [(ngModel)]="selectedCourseFilter" class="form-control" style="min-width: 200px; padding: 6px 12px; font-weight: 600;">
+                <option value="ALL">Todas las Aulas ({{ students.length }})</option>
+                <option *ngFor="let c of courses" [value]="c.id">{{ c.name }} ({{ c.level }})</option>
+              </select>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <label for="filterShiftSelect" style="font-weight: 700; color: #003962; font-size: 0.88rem;">☀️ Turno Escolar:</label>
+              <select id="filterShiftSelect" [(ngModel)]="selectedShiftFilter" class="form-control" style="min-width: 160px; padding: 6px 12px; font-weight: 600;">
+                <option value="ALL">Todos los Turnos</option>
+                <option value="mañana">Turno Mañana</option>
+                <option value="tarde">Turno Tarde</option>
+              </select>
+            </div>
+
+            <div style="margin-left: auto; font-size: 0.85rem; color: #64748b; font-weight: 700; background: #e0f2fe; color: #0369a1; padding: 4px 12px; border-radius: 20px;">
+              Mostrando {{ filteredStudents.length }} de {{ students.length }} alumnos
+            </div>
+          </div>
+
+          <div *ngIf="!loading && students.length === 0" class="empty-state">
+            <p>No hay estudiantes matriculados aún.</p>
+          </div>
+
+          <div *ngIf="!loading && students.length > 0 && filteredStudents.length === 0" class="empty-state">
+            <p>No se encontraron estudiantes para los filtros seleccionados.</p>
+          </div>
+
+          <div *ngIf="!loading && filteredStudents.length > 0" class="table-wrapper">
+            <table class="grid-table">
+              <thead>
+                <tr>
+                  <th>DNI</th>
+                  <th>Estudiante</th>
+                  <th>Aula / Turno</th>
+                  <th>Apoderado / Usuario Vinculado</th>
+                  <th style="text-align: center;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let s of filteredStudents">
+                  <td><code class="code">{{ s.dni }}</code></td>
+                  <td class="bold">{{ s.firstName }} {{ s.lastName }}</td>
+                  <td>
+                    <span class="course-chip">{{ s.course?.name || 'Sin Aula' }}</span>
+                    <span style="margin-left: 4px; background: #e2e8f0; color: #1e293b; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                      {{ s.shift || 'mañana' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div style="font-weight: 600;">{{ s.guardianName }}</div>
+                    <small style="color: var(--text-muted);" *ngIf="s.guardianPhone">Tel: {{ s.guardianPhone }}</small>
+                    <div *ngIf="s.parentUser" style="font-size: 0.75rem; color: #10b981; font-weight: 600; margin-top: 2px;">
+                      {{ s.parentUser.email }}
+                    </div>
+                  </td>
+                  <td class="center-text">
+                    <div class="crud-actions">
+                      <button type="button" class="btn-action-icon btn-view" (click)="openQrBadgeModal(s)" title="Generar / Ver Carnet QR por ID">
+                        📇 Carnet QR
+                      </button>
+                      <button type="button" class="btn-action-icon btn-view" (click)="openViewStudent(s)" title="Ver Ficha Alumno">
+                        Ver
+                      </button>
+                      <button type="button" class="btn-action-icon btn-edit" (click)="openEditStudent(s)" title="Editar Alumno">
+                        Editar
+                      </button>
+                      <button type="button" class="btn-action-icon btn-delete" (click)="deleteStudent(s.id)" title="Retirar Alumno">
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pestaña 2: Aulas -->
+  <div *ngIf="activeTab === 'courses'" class="tab-content">
+    <div class="section-toolbar">
+      <h3>Aulas y Grados Académicos</h3>
+      <button *ngIf="!showCourseForm" class="btn-primary-action" (click)="openCourseForm()">
+        + Crear Nueva Aula
+      </button>
+      <button *ngIf="showCourseForm" class="btn-secondary-action" (click)="closeCourseForm()">
+        Volver a Lista de Aulas
+      </button>
+    </div>
+
+    <!-- Formulario Crear Aula (Creación) -->
+    <div *ngIf="showCourseForm" class="single-view-container">
+      <div class="card card-form">
+        <div class="card-header">
+          <h3>Crear Nueva Aula / Curso</h3>
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="createCourse()" class="form-body">
+            <div class="form-group">
+              <label for="courseName">Nombre del Aula / Grado:</label>
+              <input type="text" id="courseName" [(ngModel)]="newCourse.name" name="name" required placeholder="Ej. Cuarto B" class="form-control" />
+            </div>
+
+            <div class="form-row margin-top">
+              <div class="form-group">
+                <label for="levelSelect">Nivel Escolar:</label>
+                <select id="levelSelect" [(ngModel)]="newCourse.level" name="level" class="form-control">
+                  <option value="Secundaria">Secundaria</option>
+                  <option value="Primaria">Primaria</option>
+                  <option value="Inicial">Inicial</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="teacherSelect">Profesor / Tutor Responsable:</label>
+                <select id="teacherSelect" [(ngModel)]="newCourse.teacherUserId" name="teacherUserId" class="form-control">
+                  <option [ngValue]="null">-- Seleccionar Docente / Tutor --</option>
+                  <option *ngFor="let t of teacherUsers" [ngValue]="t.id">
+                    {{ t.firstName }} {{ t.lastName }} ({{ t.email }})
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions margin-top">
+              <button type="button" class="btn-cancel" (click)="closeCourseForm()">Cancelar</button>
+              <button type="submit" class="btn-submit">
+                Guardar Aula
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Aulas Registradas (Lista por defecto) -->
+    <div *ngIf="!showCourseForm" class="single-view-container">
+      <div class="card">
+        <div class="card-header">
+          <h3>Aulas y Secciones Académicas ({{ courses.length }})</h3>
+        </div>
+        <div class="card-body">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre de Aula</th>
+                <th>Nivel Escolar</th>
+                <th>Profesor / Tutor Responsable</th>
+                <th>Alumnos Matriculados</th>
+                <th style="text-align: center;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of courses">
+                <td><code>#{{ c.id }}</code></td>
+                <td class="bold">{{ c.name }}</td>
+                <td><span class="course-chip">{{ c.level }}</span></td>
+                <td>
+                  <div *ngIf="c.teacherUser" style="font-weight: 600;">
+                    {{ c.teacherUser.firstName }} {{ c.teacherUser.lastName }}
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ c.teacherUser.email }}</div>
+                  </div>
+                  <span *ngIf="!c.teacherUser" style="color: var(--text-muted); font-style: italic;">Sin Tutor Asignado</span>
+                </td>
+                <td><strong>{{ getStudentsByCourse(c.id).length }}</strong> alumnos</td>
+                <td class="center-text">
+                  <div class="crud-actions">
+                    <button type="button" class="btn-action-icon btn-view" (click)="openViewCourse(c)" title="Ver Aula">
+                      Ver
+                    </button>
+                    <button type="button" class="btn-action-icon btn-edit" (click)="openEditCourse(c)" title="Editar Aula">
+                      Editar
+                    </button>
+                    <button type="button" class="btn-action-icon btn-delete" (click)="deleteCourse(c.id)" title="Eliminar Aula">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pestaña 3: Configuración de Horarios Escolares por Turno -->
+  <div *ngIf="activeTab === 'schedules'" class="tab-content">
+    <div class="card card-form" style="border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
+      
+      <!-- HEADER PRINCIPAL -->
+      <div class="card-header" style="background: #003962; color: #ffffff; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 10px;">
+            <span>⏰</span> Configuración de Horarios Escolares Institucionales
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: #b3d1e6;">
+            Configuración oficial leída directamente desde la base de datos MySQL (<code style="background: rgba(255,255,255,0.15); padding: 2px 6px; border-radius: 4px; color: #ffffff;">CONFIGURACION_HORARIOS</code>).
+          </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <span style="font-size: 0.78rem; padding: 5px 12px; border-radius: 20px; font-weight: 700; background: rgba(255,255,255,0.15); color: #ffffff;">
+            {{ isEditingSchedules ? '✏️ MODO EDICIÓN' : '🔒 REGISTRO VIGENTE' }}
+          </span>
+          <button type="button" (click)="loadSchedules()" class="btn-cancel" style="background: rgba(255,255,255,0.15); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; font-size: 0.82rem; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <span>🔄</span> Recargar BD
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body" style="padding: 1.5rem; background: #f8fafc;">
+        
+        <!-- ALERTA DE ÉXITO O ERROR -->
+        <div *ngIf="successMessage" class="alert alert-success" style="margin-bottom: 1.25rem; font-weight: 600; font-size: 0.9rem; border-radius: 8px; display: flex; align-items: center; gap: 8px;">
+          <span>✅</span> {{ successMessage }}
+        </div>
+        <div *ngIf="errorMessage" class="alert alert-danger" style="margin-bottom: 1.25rem; font-weight: 600; font-size: 0.9rem; border-radius: 8px; display: flex; align-items: center; gap: 8px;">
+          <span>⚠️</span> {{ errorMessage }}
+        </div>
+
+        <!-- 1. VISTA RESUMEN / LECTURA DE HORARIOS ACTUALES DE MYSQL -->
+        <div *ngIf="!isEditingSchedules">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+            
+            <!-- TARJETA LECTURA TURNO MAÑANA -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h4 style="margin: 0; font-size: 1.05rem; color: #003962; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                  ☀️ Turno Mañana
+                </h4>
+                <span style="background: #e0f2fe; color: #0369a1; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 12px;">VIGENTE EN BD</span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #166534; text-transform: uppercase;">Puntual</span>
+                  <strong style="font-size: 1.15rem; color: #15803d; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].entryTime) || 'No configurado' }}
+                  </strong>
+                </div>
+                <div style="background: #fefce8; border: 1px solid #fef08a; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #854d0e; text-transform: uppercase;">Tardanza</span>
+                  <strong style="font-size: 1.15rem; color: #a16207; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].toleranceTime) || 'No configurado' }}
+                  </strong>
+                </div>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">Cierre Final</span>
+                  <strong style="font-size: 1.15rem; color: #b91c1c; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].cutoffTime) || 'No configurado' }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- TARJETA LECTURA TURNO TARDE -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h4 style="margin: 0; font-size: 1.05rem; color: #003962; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                  🌆 Turno Tarde
+                </h4>
+                <span style="background: #f3e8ff; color: #7e22ce; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 12px;">VIGENTE EN BD</span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #166534; text-transform: uppercase;">Puntual</span>
+                  <strong style="font-size: 1.15rem; color: #15803d; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].entryTime) || 'No configurado' }}
+                  </strong>
+                </div>
+                <div style="background: #fefce8; border: 1px solid #fef08a; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #854d0e; text-transform: uppercase;">Tardanza</span>
+                  <strong style="font-size: 1.15rem; color: #a16207; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].toleranceTime) || 'No configurado' }}
+                  </strong>
+                </div>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                  <span style="display: block; font-size: 0.72rem; font-weight: 700; color: #991b1b; text-transform: uppercase;">Cierre Final</span>
+                  <strong style="font-size: 1.15rem; color: #b91c1c; font-weight: 800; display: block; margin-top: 4px;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].cutoffTime) || 'No configurado' }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="button" class="btn-submit" style="padding: 12px 24px; font-size: 0.92rem; font-weight: 700; background: #003962; color: #ffffff; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px;" (click)="enableScheduleEditing()">
+              ✏️ Modificar Horarios Institucionales
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. FORMULARIO DE EDICIÓN (CUANDO SE HACE CLIC EN MODIFICAR) -->
+        <form *ngIf="isEditingSchedules" (ngSubmit)="saveSchedules()" class="form-body">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem;">
+            
+            <!-- TARJETA EDICIÓN TURNO MAÑANA -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h4 style="margin: 0; font-size: 1.05rem; color: #003962; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                  ☀️ Turno Mañana (Editar)
+                </h4>
+              </div>
+
+              <!-- INGRESO PUNTUAL -->
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="mananaEntry" style="font-weight: 700; font-size: 0.85rem; color: #166534; display: flex; align-items: center; gap: 6px;">
+                  🟢 1. Hora Ingreso Puntual:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="mananaEntry" [(ngModel)]="scheduleConfigs['mañana'].entryTime" name="mananaEntry" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #bbf7d0; flex: 1;" />
+                  <span style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].entryTime) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- HORA LÍMITE TARDANZA -->
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="mananaTolerance" style="font-weight: 700; font-size: 0.85rem; color: #854d0e; display: flex; align-items: center; gap: 6px;">
+                  🟡 2. Hora Límite Tardanza:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="mananaTolerance" [(ngModel)]="scheduleConfigs['mañana'].toleranceTime" name="mananaTolerance" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #fef08a; flex: 1;" />
+                  <span style="background: #fefce8; border: 1px solid #fef08a; color: #a16207; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].toleranceTime) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- HORA CIERRE FINAL -->
+              <div class="form-group">
+                <label for="mananaCutoff" style="font-weight: 700; font-size: 0.85rem; color: #991b1b; display: flex; align-items: center; gap: 6px;">
+                  🔴 3. Hora Cierre Final:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="mananaCutoff" [(ngModel)]="scheduleConfigs['mañana'].cutoffTime" name="mananaCutoff" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #fca5a5; flex: 1;" />
+                  <span style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['mañana'].cutoffTime) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TARJETA EDICIÓN TURNO TARDE -->
+            <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h4 style="margin: 0; font-size: 1.05rem; color: #003962; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                  🌆 Turno Tarde (Editar)
+                </h4>
+              </div>
+
+              <!-- INGRESO PUNTUAL -->
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tardeEntry" style="font-weight: 700; font-size: 0.85rem; color: #166534; display: flex; align-items: center; gap: 6px;">
+                  🟢 1. Hora Ingreso Puntual:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="tardeEntry" [(ngModel)]="scheduleConfigs['tarde'].entryTime" name="tardeEntry" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #bbf7d0; flex: 1;" />
+                  <span style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].entryTime) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- HORA LÍMITE TARDANZA -->
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tardeTolerance" style="font-weight: 700; font-size: 0.85rem; color: #854d0e; display: flex; align-items: center; gap: 6px;">
+                  🟡 2. Hora Límite Tardanza:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="tardeTolerance" [(ngModel)]="scheduleConfigs['tarde'].toleranceTime" name="tardeTolerance" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #fef08a; flex: 1;" />
+                  <span style="background: #fefce8; border: 1px solid #fef08a; color: #a16207; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].toleranceTime) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- HORA CIERRE FINAL -->
+              <div class="form-group">
+                <label for="tardeCutoff" style="font-weight: 700; font-size: 0.85rem; color: #991b1b; display: flex; align-items: center; gap: 6px;">
+                  🔴 3. Hora Cierre Final:
+                </label>
+                <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+                  <input type="time" id="tardeCutoff" [(ngModel)]="scheduleConfigs['tarde'].cutoffTime" name="tardeCutoff" required class="form-control" style="font-size: 1.05rem; padding: 8px 12px; font-weight: 700; border-color: #fca5a5; flex: 1;" />
+                  <span style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; min-width: 95px; text-align: center;">
+                    {{ formatTimeAmPm(scheduleConfigs['tarde'].cutoffTime) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- BOTONES DE ACCIÓN EN EDICIÓN -->
+          <div style="margin-top: 1.75rem; display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn-cancel" style="padding: 10px 20px; border-radius: 8px;" (click)="cancelScheduleEditing()">Cancelar</button>
+            <button type="submit" class="btn-submit" [disabled]="isSavingSchedules" style="padding: 12px 28px; font-size: 0.95rem; font-weight: 700; background: #003962; color: #ffffff; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,57,98,0.2);">
+              <span *ngIf="!isSavingSchedules">💾 Guardar Cambios en MySQL</span>
+              <span *ngIf="isSavingSchedules">⏳ Guardando en BD...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ver Ficha de Estudiante -->
+  <div *ngIf="showViewStudentModal && selectedStudent" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Ficha de Estudiante #{{ selectedStudent.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeViewStudent()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div><strong>Alumno:</strong> {{ selectedStudent.firstName }} {{ selectedStudent.lastName }}</div>
+          <div><strong>DNI:</strong> <code>{{ selectedStudent.dni }}</code></div>
+          <div><strong>Aula:</strong> {{ selectedStudent.course?.name || 'Sin Aula' }} ({{ selectedStudent.course?.level }})</div>
+          <div><strong>Apoderado (Nombre):</strong> {{ selectedStudent.guardianName }}</div>
+          <div><strong>Teléfono Chatbot:</strong> {{ selectedStudent.guardianPhone }}</div>
+          <div *ngIf="selectedStudent.parentUser">
+            <strong>Cuenta Web Padre Vinculada:</strong> <code>{{ selectedStudent.parentUser.email }}</code>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeViewStudent()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Editar Estudiante -->
+  <div *ngIf="showEditStudentModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Editar Estudiante #{{ editStudent.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeEditStudent()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="saveEditStudent()" id="editStudentForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editSFirstName">Nombres:</label>
+              <input type="text" id="editSFirstName" [(ngModel)]="editStudent.firstName" name="editSFirstName" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="editSLastName">Apellidos:</label>
+              <input type="text" id="editSLastName" [(ngModel)]="editStudent.lastName" name="editSLastName" required class="form-control" />
+            </div>
+          </div>
+
+          <div class="form-row margin-top">
+            <div class="form-group">
+              <label for="editSDni">DNI:</label>
+              <input type="text" id="editSDni" [(ngModel)]="editStudent.dni" name="editSDni" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="editSCourse">Aula / Grado:</label>
+              <select id="editSCourse" [(ngModel)]="editStudent.courseId" name="editSCourse" class="form-control">
+                <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.name }} ({{ c.level }})</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editSShift">Turno Escolar:</label>
+              <select id="editSShift" [(ngModel)]="editStudent.shift" name="editSShift" class="form-control">
+                <option value="mañana">Turno Mañana</option>
+                <option value="tarde">Turno Tarde</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group margin-top">
+            <label for="editSParentSelect">Vincular a Cuenta Usuario Padre (Combobox):</label>
+            <select id="editSParentSelect" [(ngModel)]="editStudent.parentUserId" name="editSParentUserId" class="form-control">
+              <option [ngValue]="null">-- Sin Cuenta Web Vinculada --</option>
+              <option *ngFor="let p of parentUsers" [ngValue]="p.id">
+                {{ p.firstName }} {{ p.lastName }} ({{ p.email }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-row margin-top">
+            <div class="form-group">
+              <label for="editSGName">Nombre Apoderado:</label>
+              <input type="text" id="editSGName" [(ngModel)]="editStudent.guardianName" name="editSGName" required class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="editSGPhone">Teléfono Apoderado:</label>
+              <input type="text" id="editSGPhone" [(ngModel)]="editStudent.guardianPhone" name="editSGPhone" required class="form-control" />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeEditStudent()">Cancelar</button>
+        <button type="submit" form="editStudentForm" class="btn-submit">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ver Aula / Curso -->
+  <div *ngIf="showViewCourseModal && selectedCourse" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Detalle del Aula: {{ selectedCourse.name }}</h3>
+        <button type="button" class="btn-close" (click)="closeViewCourse()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Nivel Escolar:</strong> {{ selectedCourse.level }}</p>
+        <h4 style="margin-top: 15px; margin-bottom: 8px;">Estudiantes Matriculados en este Salón:</h4>
+        <ul style="padding-left: 20px;">
+          <li *ngFor="let st of getStudentsByCourse(selectedCourse.id)">
+            {{ st.firstName }} {{ st.lastName }} - DNI: <code>{{ st.dni }}</code>
+          </li>
+        </ul>
+        <p *ngIf="getStudentsByCourse(selectedCourse.id).length === 0" style="color: var(--text-muted);">
+          No hay alumnos matriculados en este salón.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeViewCourse()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Editar Aula / Curso -->
+  <div *ngIf="showEditCourseModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Editar Aula #{{ editCourse.id }}</h3>
+        <button type="button" class="btn-close" (click)="closeEditCourse()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="saveEditCourse()" id="editCourseForm">
+          <div class="form-group">
+            <label for="editCName">Nombre del Aula:</label>
+            <input type="text" id="editCName" [(ngModel)]="editCourse.name" name="editCName" required class="form-control" />
+          </div>
+          <div class="form-row margin-top">
+            <div class="form-group">
+              <label for="editCLevel">Nivel Escolar:</label>
+              <select id="editCLevel" [(ngModel)]="editCourse.level" name="editCLevel" class="form-control">
+                <option value="Secundaria">Secundaria</option>
+                <option value="Primaria">Primaria</option>
+                <option value="Inicial">Inicial</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="editCTeacherSelect">Profesor / Tutor Responsable:</label>
+              <select id="editCTeacherSelect" [(ngModel)]="editCourse.teacherUserId" name="editCTeacherUserId" class="form-control">
+                <option [ngValue]="null">-- Sin Tutor Asignado --</option>
+                <option *ngFor="let t of teacherUsers" [ngValue]="t.id">
+                  {{ t.firstName }} {{ t.lastName }} ({{ t.email }})
+                </option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeEditCourse()">Cancelar</button>
+        <button type="submit" form="editCourseForm" class="btn-submit">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Carnet QR del Estudiante (Administrador) -->
+  <div *ngIf="showQrBadgeModal && selectedStudentQr" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 420px; text-align: center;">
+      <div class="modal-header">
+        <h3>📇 Carnet Estudiantil QR</h3>
+        <button type="button" class="btn-close" (click)="closeQrBadgeModal()">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem;">
+        <div style="border: 2px dashed #6366f1; border-radius: 16px; padding: 1.25rem; background: #faf5ff;">
+          <div style="font-size: 0.75rem; font-weight: 800; color: #6366f1; letter-spacing: 1px; text-transform: uppercase;">CARNET DE ASISTENCIA ESCOLAR</div>
+          <h3 style="margin: 0.5rem 0 0.2rem 0; color: #0f172a;">{{ selectedStudentQr.firstName }} {{ selectedStudentQr.lastName }}</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: #475569;">Aula: <strong>{{ selectedStudentQr.course?.name || 'Secundaria' }}</strong></p>
+          <div style="margin: 1rem 0; display: inline-block; background: #fff; padding: 0.75rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+            <img
+              [src]="'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=%7B%22studentId%22%3A' + selectedStudentQr.id + '%2C%22dni%22%3A%22' + selectedStudentQr.dni + '%22%7D'"
+              [alt]="'QR Estudiante ' + selectedStudentQr.firstName"
+              style="width: 170px; height: 170px;"
+            />
+          </div>
+          <div style="font-size: 0.85rem; color: #64748b; margin-top: 0.25rem;">
+            N° DNI: <strong>{{ selectedStudentQr.dni }}</strong> | Apoderado: {{ selectedStudentQr.guardianName }}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between; gap: 10px;">
+        <button type="button" class="btn-cancel" (click)="closeQrBadgeModal()">Cerrar</button>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-primary-action" style="padding: 6px 12px; font-size: 13px;" (click)="downloadStudentQrPng(selectedStudentQr)">
+            ⬇ Descargar PNG
+          </button>
+          <button type="button" class="btn-submit" style="padding: 6px 12px; font-size: 13px;" (click)="printStudentQrBadge()">
+            🖨️ Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

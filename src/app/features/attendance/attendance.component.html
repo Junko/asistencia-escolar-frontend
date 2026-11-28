@@ -1,0 +1,397 @@
+<div class="attendance-container">
+  @if (currentUser()?.rol === 'padre') {
+    <!-- VISTA EXCLUSIVA PARA EL PADRE / APODERADO -->
+    <div class="parent-portal-view">
+      
+      <!-- Selector de Hijo para Padres con Múltiples Hijos -->
+      <div *ngIf="myChildren.length > 0" class="children-selector-card">
+        <div class="selector-info">
+          <span class="selector-icon">👨‍👩‍👧‍👦</span>
+          <div>
+            <strong class="selector-title">Hijos Matriculados a su Cargo ({{ myChildren.length }}):</strong>
+            <span class="selector-subtitle">Seleccione el hijo que desea consultar en su panel de apoderado</span>
+          </div>
+        </div>
+        <div class="selector-field">
+          <label for="parentChildSelect">Ver Información De:</label>
+          <select id="parentChildSelect" [(ngModel)]="selectedChildId" (change)="onParentChildChange()" class="form-control select-child">
+            <option *ngFor="let child of myChildren" [value]="child.id">
+              {{ child.firstName }} {{ child.lastName }} ({{ child.course?.name || 'Secundaria' }})
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Perfil del Estudiante (Hijo Seleccionado) -->
+      <div class="card student-info-card" *ngIf="selectedChild">
+        <div class="student-avatar-box">
+          <div class="avatar-circle">
+            {{ (selectedChild.firstName[0] || 'A') + (selectedChild.lastName[0] || 'E') }}
+          </div>
+        </div>
+        <div class="student-details">
+          <div class="header-line">
+            <h2>{{ selectedChild.firstName }} {{ selectedChild.lastName }}</h2>
+            <span class="badge-status-active">Alumno Regular</span>
+          </div>
+          <p class="meta-line">
+            <strong>DNI:</strong> <code>{{ selectedChild.dni }}</code> | 
+            <strong>Aula / Grado:</strong> {{ selectedChild.course?.name || 'Secundaria' }} ({{ selectedChild.course?.level || 'Secundaria' }}) | 
+            <strong>Turno:</strong> {{ (selectedChild.shift || 'mañana') | uppercase }}
+          </p>
+          <p class="guardian-line">
+            <strong>Apoderado Registrado:</strong> {{ selectedChild.guardianName }} (Tel: {{ selectedChild.guardianPhone || 'Sin registrar' }})
+          </p>
+        </div>
+        <div class="quick-action-box">
+          <a routerLink="/justifications" class="btn btn-primary-action btn-justification-action">
+            <span>📝</span> Gestionar Justificaciones
+          </a>
+          <a routerLink="/chatbot" class="btn btn-primary-action btn-assistant-action">
+            <span>🤖</span> Asistente Virtual
+          </a>
+        </div>
+      </div>
+
+      <!-- Métricas de Asistencia del Hijo -->
+      <div class="metrics-summary">
+        <div class="summary-item total">
+          <span class="label">% Asistencia:</span>
+          <span class="value">{{ parentPercentPresent }}%</span>
+        </div>
+        <div class="summary-item present">
+          <span class="label">Asistencias:</span>
+          <span class="value">{{ parentCountPresent }} días</span>
+        </div>
+        <div class="summary-item late">
+          <span class="label">Tardanzas:</span>
+          <span class="value">{{ parentCountLate }} días</span>
+        </div>
+        <div class="summary-item absent">
+          <span class="label">Ausencias:</span>
+          <span class="value">{{ parentCountAbsent }} días</span>
+        </div>
+        <div class="summary-item justified">
+          <span class="label">Justificadas:</span>
+          <span class="value">{{ parentCountJustified }} días</span>
+        </div>
+      </div>
+
+      <!-- Tabla de Registro Diario de Asistencia del Hijo -->
+      <div class="sheet-card">
+        <div class="sheet-header">
+          <h2>Historial Diario de Asistencia del Estudiante</h2>
+          <span class="date-badge">Año Lectivo 2026</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Turno</th>
+                <th>Hora Entrada</th>
+                <th>Estado de Asistencia</th>
+                <th>Observación / Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let rec of parentAttendanceRecords">
+                <td class="bold">{{ rec.date | date:'dd/MM/yyyy' }}</td>
+                <td style="text-transform: uppercase; font-size: 0.8rem; font-weight: 700;">{{ rec.shift || 'mañana' }}</td>
+                <td>{{ rec.checkInTime ? formatTimeAmPm(rec.checkInTime) : '--:--' }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="rec.status">
+                    {{ rec.status | uppercase }}
+                  </span>
+                  <span *ngIf="getPendingJustificationForDate(rec.date)" style="margin-left: 6px; background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                    ⏳ Justificación en Revisión
+                  </span>
+                </td>
+                <td>
+                  <ng-container *ngIf="getPendingJustificationForDate(rec.date) as pendingJust">
+                    <span style="color: #d97706; font-weight: 600;">
+                      Solicitud enviada ({{ pendingJust.reason }}). Se actualizará a JUSTIFICADO una vez aprobada por el colegio.
+                    </span>
+                  </ng-container>
+                  <ng-container *ngIf="!getPendingJustificationForDate(rec.date)">
+                    {{ rec.justificationReason || (rec.status === 'presente' ? 'Puntual en aula' : (rec.status === 'tarde' ? 'Registro de tardanza' : '-')) }}
+                  </ng-container>
+                </td>
+              </tr>
+              <tr *ngIf="parentAttendanceRecords.length === 0">
+                <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">
+                  No hay marcaciones de asistencia registradas para este estudiante aún.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- VISTA PARA DOCENTE / MAESTRO Y ADMINISTRADOR -->
+    <!-- Resumen de Métricas de Asistencia -->
+    <div class="metrics-summary">
+      <div class="summary-item total">
+        <span class="label">Alumnos en Aula:</span>
+        <span class="value">{{ students.length }}</span>
+      </div>
+      <div class="summary-item present">
+        <span class="label">Presentes (%):</span>
+        <span class="value">{{ countPresent }} ({{ percentPresent }}%)</span>
+      </div>
+      <div class="summary-item late">
+        <span class="label">Tardanzas (%):</span>
+        <span class="value">{{ countLate }} ({{ percentLate }}%)</span>
+      </div>
+      <div class="summary-item absent">
+        <span class="label">Ausentes (%):</span>
+        <span class="value">{{ countAbsent }} ({{ percentAbsent }}%)</span>
+      </div>
+      <div class="summary-item justified">
+        <span class="label">Justificados:</span>
+        <span class="value">{{ countJustified }}</span>
+      </div>
+    </div>
+
+    <!-- Barra de Filtros y Control de Estado -->
+    <div class="filter-card">
+      <div class="filter-item">
+        <label for="course">Curso / Aula:</label>
+        <select id="course" [(ngModel)]="selectedCourseId" (change)="onDateOrCourseChange()">
+          <option *ngFor="let c of courses" [value]="c.id">{{ c.name }} ({{ c.level }})</option>
+          <option *ngIf="courses.length === 0" [value]="1">3ro de Secundaria</option>
+          <option *ngIf="courses.length === 0" [value]="2">4to de Secundaria</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label for="shift">Turno Escolar:</label>
+        <select id="shift" [(ngModel)]="selectedShift" (change)="onShiftChange()">
+          <option value="mañana">{{ getShiftOptionLabel('mañana') }}</option>
+          <option value="tarde">{{ getShiftOptionLabel('tarde') }}</option>
+        </select>
+        <small style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;">
+          Puntual: {{ formatTimeAmPm(limitOnTime) }} | Tardanza: {{ formatTimeAmPm(limitTardiness) }} | Cierre Final: {{ formatTimeAmPm(limitCutoff) }}
+        </small>
+      </div>
+
+      <div class="filter-item">
+        <label for="date">Fecha de Asistencia:</label>
+        <input type="date" id="date" [(ngModel)]="attendanceDate" [max]="todayDate" (change)="onDateOrCourseChange()" />
+      </div>
+
+      <!-- Botones de Control de Seguridad y Edición -->
+      <div class="action-controls-box">
+        <button 
+          type="button" 
+          *ngIf="!isEditing && !hasExistingRecords" 
+          class="btn-control btn-enable"
+          [disabled]="isWeekend || isFutureDate || (!isAdmin() && isOutsideScheduleWindow())"
+          [title]="isOutsideScheduleWindow() ? getScheduleWindowErrorMessage() : ''"
+          (click)="enableAttendanceTaking()">
+          Colocar Asistencia
+        </button>
+
+        <button 
+          type="button" 
+          *ngIf="!isEditing && hasExistingRecords" 
+          class="btn-control btn-edit-day"
+          [disabled]="isWeekend || isFutureDate || (!isAdmin() && isOutsideScheduleWindow())"
+          [title]="isOutsideScheduleWindow() ? getScheduleWindowErrorMessage() : ''"
+          (click)="enableAttendanceTaking()">
+          Editar Asistencia del Día
+        </button>
+
+        <button 
+          type="button" 
+          *ngIf="hasExistingRecords" 
+          class="btn-control btn-delete-day"
+          (click)="deleteDayRecords()">
+          Eliminar Registros del Día
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta Visual de Horario Escolar Fuera de Ventana -->
+    <div *ngIf="isOutsideScheduleWindow() && !adminBypassConfirmed" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 10px; max-width: 720px;">
+        <span style="font-size: 0.9rem; font-weight: 600; color: #92400e;">{{ getScheduleWindowErrorMessage() }}</span>
+      </div>
+
+      <!-- Pregunta y Botón Exclusivo para el Rol Administrador -->
+      <div *ngIf="isAdmin() && !isWeekend && !isFutureDate" style="display: flex; align-items: center; gap: 10px; background: #ffffff; padding: 6px 12px; border-radius: 6px; border: 1px solid #f59e0b;">
+        <span style="font-size: 0.85rem; font-weight: 700; color: #003962;">
+          ¿Desea continuar con la acción de asistencia?
+        </span>
+        <button 
+          type="button" 
+          style="background: #003962; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: all 0.2s;"
+          (click)="confirmAdminBypass()">
+          Continuar como Administrador
+        </button>
+      </div>
+    </div>
+
+    <!-- Confirmación de Autorización Administrador -->
+    <div *ngIf="adminBypassConfirmed" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+      <span style="font-size: 0.88rem; font-weight: 700; color: #1e40af;">
+        🛡️ Modo Administrador Activado: Se ha autorizado la toma/edición de asistencia fuera de la ventana habitual para esta fecha.
+      </span>
+      <span class="mode-badge mode-editing">PRIVILEGIOS ADMIN</span>
+    </div>
+
+    <!-- Planilla Académica -->
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2>Planilla Oficial de Control Diario de Aula</h2>
+        <div class="header-badges">
+          <span class="mode-badge" [class.mode-editing]="isEditing" [class.mode-locked]="!isEditing">
+            {{ isEditing ? 'MODO EDICIÓN ACTIVADO' : (hasExistingRecords ? 'REGISTRO CONFIRMADO / BLOQUEADO' : 'MODO LECTURA (PRESIONE COLOCAR ASISTENCIA)') }}
+          </span>
+          <span class="shift-chip">{{ selectedShift | uppercase }}</span>
+          <span class="date-badge">Fecha: {{ attendanceDate | date:'dd/MM/yyyy' }}</span>
+        </div>
+      </div>
+
+      <!-- Asignación Rápida Masiva para el Docente -->
+      <div *ngIf="isEditing && !isWeekend && students.length > 0" style="padding: 10px 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 0.85rem; color: #003962; font-weight: 700;">
+          <span>⚡ Asignación Rápida para el Docente:</span>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn" style="background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; font-weight: 700; font-size: 0.78rem; padding: 5px 12px; border-radius: 4px; cursor: pointer;" (click)="markAllStatus('presente')">
+            ✅ Marcar Todos Presente
+          </button>
+          <button type="button" class="btn" style="background: #fdf2f2; color: #991b1b; border: 1px solid #fecaca; font-weight: 700; font-size: 0.78rem; padding: 5px 12px; border-radius: 4px; cursor: pointer;" (click)="markAllStatus('ausente')">
+            ❌ Marcar Todos Ausente
+          </button>
+          <button type="button" class="btn" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-weight: 700; font-size: 0.78rem; padding: 5px 12px; border-radius: 4px; cursor: pointer;" (click)="markAllStatus('')">
+            🔄 Limpiar Selección
+          </button>
+        </div>
+      </div>
+
+      @if (isWeekend) {
+        <div class="alert alert-danger" style="margin: 10px 18px 0 18px;">
+          <strong>Acceso Restringido:</strong> No se permite registrar asistencias en fines de semana (Sábado y Domingo). Seleccione un día hábil (Lunes a Viernes).
+        </div>
+      }
+
+      @if (successMessage) {
+        <div class="alert alert-success" style="margin: 10px 18px 0 18px;">{{ successMessage }}</div>
+      }
+      @if (errorMessage && !isWeekend) {
+        <div class="alert alert-danger" style="margin: 10px 18px 0 18px;">{{ errorMessage }}</div>
+      }
+
+      <form (ngSubmit)="onSubmitAttendance()" class="attendance-form">
+        <div class="table-wrapper">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th style="width: 4%;">#</th>
+                <th style="width: 24%;">Estudiante</th>
+                <th style="width: 12%;">N° DNI</th>
+                <th style="width: 30%; text-align: center;">Estado</th>
+                <th style="min-width: 280px; max-width: 400px;">Observaciones / Motivo Escrito</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (student of students; track student.id; let idx = $index) {
+                <tr [class.row-disabled]="!isEditing || isWeekend || isSaving">
+                  <td class="center-text">{{ idx + 1 }}</td>
+                  <td class="student-name">
+                    <div class="bold">{{ student.firstName }} {{ student.lastName }}</div>
+                    <small style="color: var(--text-muted);">{{ student.course?.name || 'Secundaria' }}</small>
+                  </td>
+                  <td><code class="code">{{ student.dni }}</code></td>
+                  <td class="center-text">
+                    <div class="status-selector" [class.selector-disabled]="!isEditing || isWeekend || isSaving">
+                      <label class="btn-option opt-present" [class.active]="attendanceSheet[student.id].status === 'presente'">
+                        <input 
+                          type="radio" 
+                          [name]="'status_' + student.id" 
+                          value="presente" 
+                          [disabled]="!isEditing || isWeekend || isSaving"
+                          [(ngModel)]="attendanceSheet[student.id].status" />
+                        Presente
+                      </label>
+
+                      <label class="btn-option opt-late" [class.active]="attendanceSheet[student.id].status === 'tarde'">
+                        <input 
+                          type="radio" 
+                          [name]="'status_' + student.id" 
+                          value="tarde" 
+                          [disabled]="!isEditing || isWeekend || isSaving"
+                          [(ngModel)]="attendanceSheet[student.id].status" />
+                        Tarde
+                      </label>
+
+                      <label class="btn-option opt-absent" [class.active]="attendanceSheet[student.id].status === 'ausente'">
+                        <input 
+                          type="radio" 
+                          [name]="'status_' + student.id" 
+                          value="ausente" 
+                          [disabled]="!isEditing || isWeekend || isSaving"
+                          [(ngModel)]="attendanceSheet[student.id].status" />
+                        Ausente
+                      </label>
+
+                      <label class="btn-option opt-justified" [class.active]="attendanceSheet[student.id].status === 'justificado'">
+                        <input 
+                          type="radio" 
+                          [name]="'status_' + student.id" 
+                          value="justificado" 
+                          [disabled]="!isEditing || isWeekend || isSaving"
+                          [(ngModel)]="attendanceSheet[student.id].status" />
+                        Justificado
+                      </label>
+                    </div>
+                  </td>
+                  <td>
+                    @if (attendanceSheet[student.id].status === 'justificado') {
+                      <textarea
+                        class="wide-text-input"
+                        rows="2"
+                        placeholder="Escriba aquí el motivo o detalle de la justificación..."
+                        [disabled]="!isEditing || isWeekend || isSaving"
+                        [(ngModel)]="attendanceSheet[student.id].justificationReason"
+                        [name]="'reason_' + student.id"
+                        required></textarea>
+                    } @else {
+                      <span style="color: var(--text-muted); font-size: 13px;">- (No requiere motivo)</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty-row" style="text-align: center; padding: 30px 20px; background: #fdf8f6; border-radius: 8px;">
+                    <strong style="font-size: 1.1rem; color: #b91c1c; display: block; margin-bottom: 6px;">
+                      No hay estudiantes registrados en el Turno {{ selectedShift === 'tarde' ? 'Tarde' : 'Mañana' }}
+                    </strong>
+                    <p style="margin: 0; color: #4b5563; font-size: 0.92rem; max-width: 600px; margin: 0 auto;">
+                      Actualmente no se han matriculado ni asignado alumnos para el turno {{ selectedShift }} en este curso.
+                      Para registrar un estudiante nuevo en este turno, diríjase a la sección de <strong>Módulo Académico / Estudiantes</strong>.
+                    </p>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="actions-row" *ngIf="isEditing && !isWeekend">
+          <button 
+            type="submit" 
+            class="btn btn-save" 
+            [disabled]="students.length === 0 || isSaving"
+            style="min-width: 290px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+            <span *ngIf="isSaving" style="display: inline-block; width: 14px; height: 14px; border: 2px solid #ffffff; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+            {{ isSaving ? '⏳ Guardando Planilla...' : '💾 Registrar / Guardar Planilla de Asistencia' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

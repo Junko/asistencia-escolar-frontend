@@ -1,0 +1,112 @@
+<div class="reports-container">
+  <header class="page-header">
+    <div>
+      <h2>Reportes de Asistencia</h2>
+      <p class="subtitle">Consolidado operativo e indicadores de Oportunidad, Eficiencia y Trazabilidad</p>
+    </div>
+  </header>
+
+  <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+  <div *ngIf="loading" class="loading-state">
+    <p>Cargando métricas e indicadores del sistema...</p>
+  </div>
+
+  <div *ngIf="!loading && summary" class="dashboard-content">
+    <!-- Grid de Métricas Principales (KPI Cards) -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Tiempo de Registro</span>
+          <span class="kpi-tag tag-blue">OPORTUNIDAD</span>
+        </div>
+        <div class="kpi-value">{{ summary.indicators.avgRegistrationTimeSeconds }} seg</div>
+        <p class="kpi-desc">Promedio de registro de asistencia por aula</p>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Asistencias Correctas</span>
+          <span class="kpi-tag tag-green">EFICIENCIA</span>
+        </div>
+        <div class="kpi-value">{{ summary.indicators.registrationAccuracy }}%</div>
+        <p class="kpi-desc">Coincidencia físico vs sistema en aulas</p>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">Justificaciones Procesadas</span>
+          <span class="kpi-tag tag-purple">TRAZABILIDAD</span>
+        </div>
+        <div class="kpi-value">{{ summary.indicators.justificationRate }}%</div>
+        <p class="kpi-desc">Tasa de justificaciones atendidas</p>
+      </div>
+
+      <div class="kpi-card kpi-alert">
+        <div class="kpi-header">
+          <span class="kpi-title">Total Inasistencias</span>
+          <span class="kpi-tag tag-red">ALERTAS</span>
+        </div>
+        <div class="kpi-value text-red">{{ summary.statusCounts.ausente }}</div>
+        <p class="kpi-desc">Alumnos ausentes registrados a la fecha</p>
+      </div>
+    </div>
+
+    <!-- Secciones Detalladas -->
+    <div class="grid-details">
+      <!-- Tarjeta de Distribución de Asistencia -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Distribución General de Asistencia</h3>
+        </div>
+        <div class="card-body">
+          <div class="status-summary-grid">
+            <div class="status-box box-present">
+              <span class="count">{{ summary.statusCounts.presente }}</span>
+              <span class="label">Presentes</span>
+            </div>
+            <div class="status-box box-late">
+              <span class="count">{{ summary.statusCounts.tarde }}</span>
+              <span class="label">Tardanzas</span>
+            </div>
+            <div class="status-box box-absent">
+              <span class="count">{{ summary.statusCounts.ausente }}</span>
+              <span class="label">Ausentes</span>
+            </div>
+            <div class="status-box box-justified">
+              <span class="count">{{ summary.statusCounts.justificado }}</span>
+              <span class="label">Justificados</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Resumen Operativo -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Resumen Operativo Escolar</h3>
+        </div>
+        <div class="card-body">
+          <ul class="summary-list">
+            <li>
+              <span>Total Alumnos Enrolados:</span>
+              <strong class="bold">{{ summary.totalStudents }}</strong>
+            </li>
+            <li>
+              <span>Total Registros de Asistencia:</span>
+              <strong class="bold">{{ summary.totalAttendances }}</strong>
+            </li>
+            <li>
+              <span>Total Solicitudes Justificación:</span>
+              <strong class="bold">{{ summary.totalJustifications }}</strong>
+            </li>
+            <li>
+              <span>Total Inspecciones Presenciales:</span>
+              <strong class="bold">{{ summary.totalVerifications }}</strong>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,138 @@
+<div class="admin-container">
+  <!-- Cajas Resumen Administrativo -->
+  <div class="summary-cards-row">
+    <div class="stat-card">
+      <div class="title">Estudiantes Matriculados</div>
+      <div class="number">{{ students.length }}</div>
+      <div class="desc">Alumnos registrados en sistema</div>
+    </div>
+    <div class="stat-card">
+      <div class="title">Consultas Chatbot</div>
+      <div class="number">{{ logs.length }}</div>
+      <div class="desc">Interacciones con apoderados</div>
+    </div>
+  </div>
+
+  <div class="admin-grid">
+    <!-- Formulario de Registro -->
+    <div class="card form-card">
+      <div class="card-header">
+        <h2>Registrar Nuevo Estudiante</h2>
+      </div>
+
+      @if (successMessage) {
+        <div class="alert alert-success">{{ successMessage }}</div>
+      }
+      @if (errorMessage) {
+        <div class="alert alert-danger">{{ errorMessage }}</div>
+      }
+
+      <form (ngSubmit)="onCreateStudent()" class="admin-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Nombre del Alumno:</label>
+            <input type="text" id="firstName" name="firstName" [(ngModel)]="newStudent.firstName" required placeholder="Ej. Juan Andrés" />
+          </div>
+          <div class="form-group">
+            <label for="lastName">Apellidos:</label>
+            <input type="text" id="lastName" name="lastName" [(ngModel)]="newStudent.lastName" required placeholder="Ej. Pérez Quispe" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dni">Número DNI:</label>
+          <input type="text" id="dni" name="dni" [(ngModel)]="newStudent.dni" required placeholder="Ej. 72839401" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="guardianName">Nombre del Apoderado:</label>
+            <input type="text" id="guardianName" name="guardianName" [(ngModel)]="newStudent.guardianName" required placeholder="Ej. María Quispe" />
+          </div>
+          <div class="form-group">
+            <label for="guardianPhone">Teléfono del Apoderado:</label>
+            <input type="text" id="guardianPhone" name="guardianPhone" [(ngModel)]="newStudent.guardianPhone" required placeholder="Ej. +51999999999" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-submit">Registrar en Nómina</button>
+      </form>
+    </div>
+
+    <!-- Lista de Estudiantes -->
+    <div class="card list-card">
+      <div class="card-header">
+        <h2>Nómina de Estudiantes</h2>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th>Nombre Completo</th>
+              <th>DNI</th>
+              <th>Aula</th>
+              <th>Apoderado / Teléfono</th>
+              <th style="text-align: center;">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (student of students; track student.id) {
+              <tr>
+                <td class="bold">{{ student.firstName }} {{ student.lastName }}</td>
+                <td><code class="code">{{ student.dni }}</code></td>
+                <td><span class="course-chip">{{ student.course?.name || 'Primero A' }}</span></td>
+                <td>
+                  <div class="guardian-info">
+                    <span class="g-name">{{ student.guardianName }}</span>
+                    <span class="g-phone">{{ student.guardianPhone }}</span>
+                  </div>
+                </td>
+                <td class="center-text">
+                  <button (click)="onDeleteStudent(student.id)" class="btn-del" title="Eliminar estudiante">Eliminar</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-row">No hay estudiantes registrados.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logs del Chatbot de Apoderados -->
+  <div class="card logs-card">
+    <div class="card-header">
+      <h2>Historial de Interacciones con Apoderados (Chatbot)</h2>
+    </div>
+
+    <div class="logs-list">
+      @for (log of logs; track log.id) {
+        <div class="log-item">
+          <div class="log-top">
+            <span class="phone-tag">Teléfono: {{ log.parentPhone }}</span>
+            <span class="intent-tag" [ngClass]="'intent-' + log.resolvedIntent">
+              Intención: {{ log.resolvedIntent }}
+            </span>
+            <span class="time-tag">{{ log.timestamp | date:'short' }}</span>
+          </div>
+          <div class="log-body">
+            <div class="msg input-msg">
+              <span class="sender">Apoderado:</span> {{ log.messageReceived }}
+            </div>
+            <div class="msg output-msg">
+              <span class="sender">Respuesta Bot:</span> {{ log.messageSent }}
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-row">No se registran interacciones en el chatbot de apoderados.</div>
+      }
+    </div>
+  </div>
+</div>
+
+

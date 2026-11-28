@@ -1,0 +1,599 @@
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  font-family: var(--font-body);
+}
+
+/* Sidebar Limpio (Predominante Blanco, Azul y Detalles Rojo) */
+.sidebar {
+  width: 250px;
+  background-color: #ffffff;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e2e8f0;
+  z-index: 20;
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.03);
+}
+
+/* Header del Sidebar (Hamburguesa + Brand) */
+.sidebar-header {
+  height: 56px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e1e6eb;
+  flex-shrink: 0;
+
+  .hamburger-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      background-color: #e6f0f7;
+      color: #003962;
+    }
+
+    &:active {
+      background-color: #cce0f0;
+    }
+  }
+
+  .brand-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+
+    .brand-icon-wrapper {
+      width: 32px;
+      height: 32px;
+      border-radius: 0; /* Rectangular plano */
+      background-color: #003962;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      .brand-icon {
+        width: 18px;
+        height: 18px;
+        stroke: #ffffff;
+      }
+    }
+
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+      white-space: nowrap;
+      overflow: hidden;
+
+      h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #003962;
+        letter-spacing: -0.01em;
+      }
+
+      .sub {
+        font-size: 11px;
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0 8px 0;
+}
+
+.nav-section-title {
+  padding: 8px 20px 8px 20px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #003962;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Items de Navegación a Todo el Largo (Full Width) sin bordes ni rojo forzado */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 48px;
+    padding: 0 20px;
+    width: 100%;
+    color: #334155;
+    text-decoration: none;
+    border: none; /* Sin bordes forzados */
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      stroke: #64748b;
+      flex-shrink: 0;
+      transition: stroke 0.15s ease;
+    }
+
+    .nav-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &:hover {
+      background-color: #f0f4f8;
+      color: #003962;
+
+      .nav-icon {
+        stroke: #003962;
+      }
+    }
+
+    /* Marcado activo a todo el largo en azul sólido limpio */
+    &.active {
+      background-color: #e6f0f7; /* Fondo Azul Suave Institucional a todo el largo */
+      color: #003962;
+      font-weight: 700;
+
+      .nav-icon {
+        stroke: #003962;
+      }
+    }
+  }
+}
+
+/* Footer del Sidebar con botón de Salir */
+.sidebar-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  flex-shrink: 0;
+
+  .logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    width: 100%;
+    padding: 0 12px;
+    background-color: transparent;
+    border: 1px solid #e1e6eb;
+    color: #64748b;
+    border-radius: var(--radius-btn); /* 3px */
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+
+    .icon-sm {
+      width: 16px;
+      height: 16px;
+      stroke: #64748b;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background-color: var(--accent-red);
+      border-color: var(--accent-red);
+      color: #ffffff;
+
+      .icon-sm {
+        stroke: #ffffff;
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   ESTADO COLAPSADO (Mini Rail Estilo YouTube)
+   ========================================================================== */
+.sidebar-collapsed {
+  .sidebar {
+    width: 72px;
+
+    .brand-titles,
+    .nav-section-title,
+    .logout-label {
+      display: none;
+    }
+
+    .sidebar-header {
+      padding: 0;
+      justify-content: center;
+
+      .brand-box {
+        display: none;
+      }
+    }
+
+    .sidebar-nav {
+      padding: 0;
+
+      .nav-item {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        height: 60px;
+        padding: 8px 2px;
+        text-align: center;
+        border-radius: 0;
+        border-left: 3px solid transparent;
+
+        .nav-icon {
+          width: 22px;
+          height: 22px;
+        }
+
+        .nav-label {
+          font-size: 10px;
+          line-height: 1.1;
+          white-space: normal;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        &.active {
+          background-color: #e6f0f7;
+          color: #003962;
+        }
+      }
+    }
+
+    .sidebar-footer {
+      padding: 8px 4px;
+      align-items: center;
+
+      .user-block {
+        padding: 4px;
+        background: transparent;
+        border: none;
+
+        .info {
+          display: none;
+        }
+      }
+
+      .logout-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+
+        .icon-sm {
+          margin: 0;
+        }
+      }
+    }
+  }
+}
+
+/* ==========================================================================
+   PANEL PRINCIPAL Y HEADER DE PÁGINA
+   ========================================================================== */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-color);
+}
+
+.top-header {
+  height: 56px;
+  background-color: #ffffff;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .top-hamburger-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #475569;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      &:hover {
+        background-color: #f1f5f9;
+      }
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .role-sim-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+
+      .sim-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+
+      .sim-select {
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #003962;
+        cursor: pointer;
+        outline: none;
+
+        &:focus {
+          border-color: var(--primary-color);
+        }
+      }
+    }
+
+    .user-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 14px;
+      border-radius: 20px; /* Tarjeta de usuario con bordes redondeados */
+      background-color: #f0f4f8;
+      border: 1px solid #e1e6eb;
+
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: var(--primary-color);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .info {
+        display: flex;
+        flex-direction: column;
+        white-space: nowrap;
+
+        .name {
+          font-size: 12px;
+          font-weight: 600;
+          color: #0f172a;
+        }
+
+        .role {
+          font-size: 10px;
+          color: var(--secondary-color);
+          font-weight: 700;
+        }
+      }
+    }
+  }
+}
+
+.content-body {
+  flex: 1;
+  padding: 24px 32px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Backdrop para Móvil y Tablet */
+.sidebar-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 1040;
+  animation: fadeInBackdrop 0.2s ease-out;
+}
+
+@keyframes fadeInBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Responsive para Tablets y Celulares (<= 900px) */
+@media (max-width: 900px) {
+  .app-container {
+    position: relative;
+    width: 100vw;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  /* El sidebar pasa a ser un Drawer Flotante fuera de pantalla */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 270px;
+    max-width: 82vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+
+    &.mobile-drawer-open {
+      transform: translateX(0);
+    }
+  }
+
+  /* Desactivar el rail mini en móvil cuando está colapsado */
+  .sidebar-collapsed {
+    .sidebar {
+      width: 270px;
+      transform: translateX(-100%);
+
+      &.mobile-drawer-open {
+        transform: translateX(0);
+
+        .brand-titles,
+        .nav-section-title,
+        .logout-label {
+          display: flex !important;
+        }
+
+        .brand-box {
+          display: flex !important;
+        }
+
+        .sidebar-nav .nav-item {
+          flex-direction: row !important;
+          justify-content: flex-start !important;
+          height: 48px !important;
+          padding: 0 20px !important;
+          text-align: left !important;
+
+          .nav-label {
+            font-size: 14px !important;
+            display: inline !important;
+          }
+        }
+      }
+    }
+  }
+
+  /* El contenido principal ocupa el 100% real de la pantalla móvil */
+  .main-content {
+    width: 100vw;
+    min-width: 100vw;
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+
+  .top-header {
+    padding: 0 14px;
+
+    .header-left .top-hamburger-btn {
+      display: flex;
+    }
+
+    .page-title {
+      font-size: 15px;
+      max-width: calc(100vw - 150px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .content-body {
+    padding: 12px;
+    width: 100%;
+    max-width: 100vw;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+}
+
+/* Pantallas Extra Pequeñas (Celulares <= 480px) */
+@media (max-width: 480px) {
+  .top-header {
+    padding: 0 10px;
+
+    .page-title {
+      font-size: 14px;
+      max-width: 160px;
+    }
+
+    .header-right .user-block {
+      padding: 3px 8px;
+
+      .info {
+        display: none;
+      }
+    }
+  }
+
+  .content-body {
+    padding: 8px;
+  }
+}
+
+
+
+
