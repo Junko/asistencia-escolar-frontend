@@ -14,18 +14,11 @@
         </div>
         <div class="selector-field">
           <label for="parentChildSelect">Ver Información De:</label>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px;">
-            <button 
-              *ngFor="let child of myChildren" 
-              type="button" 
-              (click)="selectedChildId = child.id; onParentChildChange()"
-              style="padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s;"
-              [style.background]="selectedChildId === child.id ? '#0284c7' : '#ffffff'"
-              [style.color]="selectedChildId === child.id ? '#ffffff' : '#334155'"
-              [style.borderColor]="selectedChildId === child.id ? '#0284c7' : '#cbd5e1'">
-              👦 {{ child.firstName }} {{ child.lastName }} ({{ child.course?.name || 'Secundaria' }})
-            </button>
-          </div>
+          <select id="parentChildSelect" [(ngModel)]="selectedChildId" (change)="onParentChildChange()" class="form-control select-child">
+            <option *ngFor="let child of myChildren" [value]="child.id">
+              {{ child.firstName }} {{ child.lastName }} ({{ child.course?.name || 'Secundaria' }})
+            </option>
+          </select>
         </div>
       </div>
 

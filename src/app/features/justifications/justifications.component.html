@@ -1,26 +1,21 @@
 <div class="justifications-container">
-  <!-- BARRA DE SELECCIÓN RÁPIDA POR HIJO (PARA PADRES CON 2 O MÁS HIJOS) -->
-  <div *ngIf="currentUser()?.rol === 'padre' && students.length > 1" class="child-pills-bar">
-    <div class="pill-bar-label">
-      <span class="icon">👨‍👩‍👧‍👦</span>
-      <strong>Ver Información Por Hijo:</strong>
+  <!-- SELECTOR DE HIJO PARA PADRES CON MÚLTIPLES HIJOS (COMBOBOX IDÉNTICO A ASISTENCIAS) -->
+  <div *ngIf="currentUser()?.rol === 'padre' && students.length > 1" class="children-selector-card" style="margin-bottom: 1.25rem;">
+    <div class="selector-info">
+      <span class="selector-icon">👨‍👩‍👧‍👦</span>
+      <div>
+        <strong class="selector-title">Hijos Matriculados a su Cargo ({{ students.length }}):</strong>
+        <span class="selector-subtitle">Seleccione el hijo que desea consultar en su panel de justificaciones y asistencia</span>
+      </div>
     </div>
-    <div class="pill-buttons">
-      <button 
-        type="button" 
-        class="child-pill-btn" 
-        [class.active]="selectedChildFilter === 'ALL'"
-        (click)="selectChild('ALL')">
-        Todos los Hijos ({{ students.length }})
-      </button>
-      <button 
-        *ngFor="let s of students" 
-        type="button" 
-        class="child-pill-btn" 
-        [class.active]="selectedChildFilter === s.id"
-        (click)="selectChild(s.id)">
-        👦 {{ s.firstName }} {{ s.lastName }} ({{ s.course?.name || 'Secundaria' }})
-      </button>
+    <div class="selector-field">
+      <label for="parentJustificationChildSelect">Ver Información De:</label>
+      <select id="parentJustificationChildSelect" [(ngModel)]="selectedChildFilter" (change)="onFilterChange()" class="form-control select-child">
+        <option value="ALL">👨‍👩‍👧‍👦 Todos los Hijos (Resumen Familiar)</option>
+        <option *ngFor="let child of students" [value]="child.id">
+          {{ child.firstName }} {{ child.lastName }} ({{ child.course?.name || 'Secundaria' }})
+        </option>
+      </select>
     </div>
   </div>
 
