@@ -7,7 +7,19 @@ import { Observable } from 'rxjs';
 })
 export class ApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:3000/api';
+
+  get baseUrl(): string {
+    if (typeof window !== 'undefined') {
+      const customApi = (window as any).__API_URL__ || localStorage.getItem('API_URL');
+      if (customApi) {
+        return customApi.endsWith('/api') ? customApi : `${customApi.replace(/\/$/, '')}/api`;
+      }
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        return 'http://localhost:3000/api';
+      }
+    }
+    return 'http://localhost:3000/api';
+  }
 
   get<T>(endpoint: string, params?: HttpParams): Observable<T> {
     return this.http.get<T>(`${this.baseUrl}/${endpoint}`, { params });
