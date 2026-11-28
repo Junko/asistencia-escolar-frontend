@@ -1,8 +1,35 @@
 <div class="justifications-container">
-  <!-- TARJETAS DE MÉTRICAS DE JUSTIFICACIONES -->
+  <!-- BARRA DE SELECCIÓN RÁPIDA POR HIJO (PARA PADRES CON 2 O MÁS HIJOS) -->
+  <div *ngIf="currentUser()?.rol === 'padre' && students.length > 1" class="child-pills-bar">
+    <div class="pill-bar-label">
+      <span class="icon">👨‍👩‍👧‍👦</span>
+      <strong>Ver Información Por Hijo:</strong>
+    </div>
+    <div class="pill-buttons">
+      <button 
+        type="button" 
+        class="child-pill-btn" 
+        [class.active]="selectedChildFilter === 'ALL'"
+        (click)="selectChild('ALL')">
+        Todos los Hijos ({{ students.length }})
+      </button>
+      <button 
+        *ngFor="let s of students" 
+        type="button" 
+        class="child-pill-btn" 
+        [class.active]="selectedChildFilter === s.id"
+        (click)="selectChild(s.id)">
+        👦 {{ s.firstName }} {{ s.lastName }} ({{ s.course?.name || 'Secundaria' }})
+      </button>
+    </div>
+  </div>
+
+  <!-- TARJETAS DE MÉTRICAS DE JUSTIFICACIONES Y ASISTENCIA -->
   <div class="kpi-summary-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
     <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #8b5cf6;">
-      <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Justificaciones</span>
+      <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">
+        {{ selectedChild ? 'Justificaciones — ' + selectedChild.firstName : 'Total Justificaciones' }}
+      </span>
       <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem;">{{ totalJustificationsCount }}</div>
       <small style="color: #94a3b8;">Mes de Agosto</small>
     </div>
@@ -10,15 +37,59 @@
     <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #10b981;">
       <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Recibidas y Aprobadas</span>
       <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a; margin-top: 0.2rem;">{{ approvedJustificationsCount }}</div>
-      <small style="color: #10b981; font-weight: 600;">100% aprobadas (0 rechazadas)</small>
+      <small style="color: #10b981; font-weight: 600;">{{ approvedJustificationsSubtext }}</small>
     </div>
 
     <div class="card" style="padding: 1rem 1.25rem; background: #fff; border-left: 4px solid #0284c7;">
       <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">
-        {{ selectedDateFilter === 'ALL' ? 'Asistencia Diaria Promedio' : 'Asistencia ' + formatDateLabel(selectedDateFilter) }}
+        {{ selectedChild ? '% Asistencia — ' + selectedChild.firstName : (currentUser()?.rol === 'padre' ? '% Asistencia Promedio Familiar' : (selectedDateFilter === 'ALL' ? 'Asistencia Diaria Promedio' : 'Asistencia ' + formatDateLabel(selectedDateFilter))) }}
       </span>
       <div style="font-size: 1.6rem; font-weight: 800; color: #0369a1; margin-top: 0.2rem;">{{ dailyAttendanceRate }}%</div>
       <small style="color: #0284c7; font-weight: 600;">{{ dailyAttendanceDetail }}</small>
+    </div>
+  </div>
+
+  <!-- FICHA DE ASISTENCIA INDEPENDIENTE DEL HIJO SELECCIONADO (SOLO SI SE FILTRA POR HIJO) -->
+  <div *ngIf="selectedChild" class="card child-attendance-spotlight" style="margin-bottom: 1.25rem; border: 1px solid #bfdbfe; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 8px; padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="width: 50px; height: 50px; border-radius: 50%; background: #0284c7; color: #fff; font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+          {{ (selectedChild.firstName[0] || 'A') + (selectedChild.lastName[0] || 'E') }}
+        </div>
+        <div>
+          <h3 style="margin: 0; font-size: 1.15rem; color: #0f172a; font-weight: 800;">
+            {{ selectedChild.firstName }} {{ selectedChild.lastName }}
+          </h3>
+          <p style="margin: 3px 0 0; font-size: 0.85rem; color: #475569;">
+            <strong>DNI:</strong> {{ selectedChild.dni }} | <strong>Aula:</strong> {{ selectedChild.course?.name || 'Secundaria' }} | <strong>Turno:</strong> {{ (selectedChild.shift || 'mañana') | uppercase }}
+          </p>
+        </div>
+      </div>
+      <div>
+        <a routerLink="/attendance" class="btn" style="background: #0284c7; color: #fff; font-weight: 700; padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+          📅 Ver Historial Detallado en Asistencias ➔
+        </a>
+      </div>
+    </div>
+
+    <!-- Mini-contadores de asistencia del estudiante -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px;">
+      <div style="background: #fff; padding: 10px 14px; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #16a34a; text-transform: uppercase;">✅ Presentes</span>
+        <div style="font-size: 1.3rem; font-weight: 800; color: #15803d; margin-top: 2px;">{{ selectedChildAttendanceStats.present }} días</div>
+      </div>
+      <div style="background: #fff; padding: 10px 14px; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #ca8a04; text-transform: uppercase;">🟡 Tardanzas</span>
+        <div style="font-size: 1.3rem; font-weight: 800; color: #a16207; margin-top: 2px;">{{ selectedChildAttendanceStats.late }} días</div>
+      </div>
+      <div style="background: #fff; padding: 10px 14px; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #dc2626; text-transform: uppercase;">❌ Ausencias</span>
+        <div style="font-size: 1.3rem; font-weight: 800; color: #b91c1c; margin-top: 2px;">{{ selectedChildAttendanceStats.absent }} días</div>
+      </div>
+      <div style="background: #fff; padding: 10px 14px; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #2563eb; text-transform: uppercase;">🔵 Justificadas</span>
+        <div style="font-size: 1.3rem; font-weight: 800; color: #1d4ed8; margin-top: 2px;">{{ selectedChildAttendanceStats.justified }} días</div>
+      </div>
     </div>
   </div>
 

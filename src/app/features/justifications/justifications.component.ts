@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { JustificationService } from '../../core/services/justification.service';
 import { StudentService } from '../../core/services/student.service';
+import { AttendanceService } from '../../core/services/attendance.service';
 import { AuthService } from '../../core/services/auth.service';
 import { finalize } from 'rxjs';
 
@@ -17,6 +18,7 @@ import { finalize } from 'rxjs';
 export class JustificationsComponent implements OnInit {
   private justificationService = inject(JustificationService);
   private studentService = inject(StudentService);
+  private attendanceService = inject(AttendanceService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -31,6 +33,19 @@ export class JustificationsComponent implements OnInit {
   message = '';
   error = '';
   showForm = false;
+
+  // Mapa de asistencias por estudiante para apoderados con múltiples hijos
+  childAttendanceMap: { [studentId: number]: any[] } = {};
+
+  get selectedChild(): any | null {
+    if (this.selectedChildFilter === 'ALL') return null;
+    return this.students.find(s => Number(s.id) === Number(this.selectedChildFilter)) || null;
+  }
+
+  selectChild(id: number | 'ALL') {
+    this.selectedChildFilter = id;
+    this.onFilterChange();
+  }
 
   get filteredJustifications(): any[] {
     let list = this.justifications;
@@ -145,9 +160,28 @@ export class JustificationsComponent implements OnInit {
         if (list.length > 0) {
           this.newJustification.studentId = list[0].id;
         }
+        if (user && (user.rol === 'padre' || user.rol?.name === 'padre')) {
+          this.loadChildrenAttendance();
+        }
         this.cdr.detectChanges();
       },
       error: () => this.cdr.detectChanges()
+    });
+  }
+
+  loadChildrenAttendance() {
+    if (!this.students || this.students.length === 0) return;
+    this.students.forEach((child) => {
+      this.attendanceService.getStudentAttendanceHistory(child.id).subscribe({
+        next: (records) => {
+          this.childAttendanceMap[child.id] = records || [];
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.childAttendanceMap[child.id] = [];
+          this.cdr.detectChanges();
+        }
+      });
     });
   }
 
@@ -278,22 +312,66 @@ export class JustificationsComponent implements OnInit {
   }
 
   get totalJustificationsCount(): number {
-    return this.justifications.length;
+    if (this.selectedChildFilter === 'ALL') {
+      return this.justifications.length;
+    }
+    return this.justifications.filter(j => j.student && Number(j.student.id) === Number(this.selectedChildFilter)).length;
   }
 
   get reviewedJustificationsCount(): number {
-    return this.justifications.filter(j => j.status === 'aprobado' || j.status === 'rechazado').length;
+    const list = this.selectedChildFilter === 'ALL'
+      ? this.justifications
+      : this.justifications.filter(j => j.student && Number(j.student.id) === Number(this.selectedChildFilter));
+    return list.filter(j => j.status === 'aprobado' || j.status === 'rechazado').length;
   }
 
   get approvedJustificationsCount(): number {
-    return this.justifications.filter(j => j.status === 'aprobado').length;
+    if (this.selectedChildFilter === 'ALL') {
+      return this.justifications.filter(j => j.status === 'aprobado').length;
+    }
+    return this.justifications.filter(j => j.student && Number(j.student.id) === Number(this.selectedChildFilter) && j.status === 'aprobado').length;
+  }
+
+  get approvedJustificationsSubtext(): string {
+    const total = this.totalJustificationsCount;
+    const approved = this.approvedJustificationsCount;
+    if (total === 0) return 'Sin solicitudes registradas';
+    const pct = Math.round((approved / total) * 100);
+    const list = this.selectedChildFilter === 'ALL'
+      ? this.justifications
+      : this.justifications.filter(j => j.student && Number(j.student.id) === Number(this.selectedChildFilter));
+    const rejected = list.filter(j => j.status === 'rechazado').length;
+    return `${pct}% aprobadas (${rejected} rechazadas)`;
   }
 
   get pendingJustificationsCount(): number {
-    return this.justifications.filter(j => j.status === 'pendiente').length;
+    if (this.selectedChildFilter === 'ALL') {
+      return this.justifications.filter(j => j.status === 'pendiente').length;
+    }
+    return this.justifications.filter(j => j.student && Number(j.student.id) === Number(this.selectedChildFilter) && j.status === 'pendiente').length;
   }
 
   get dailyAttendanceRate(): number {
+    const user = this.currentUser();
+    if (user && (user.rol === 'padre' || user.rol?.name === 'padre')) {
+      if (this.selectedChildFilter === 'ALL') {
+        let totalRecords = 0;
+        let presentOrJustified = 0;
+        this.students.forEach(s => {
+          const recs = this.childAttendanceMap[s.id] || [];
+          totalRecords += recs.length;
+          presentOrJustified += recs.filter((r: any) => r.status === 'presente' || r.status === 'justificado').length;
+        });
+        if (totalRecords === 0) return 100.0;
+        return Number(((presentOrJustified / totalRecords) * 100).toFixed(1));
+      } else {
+        const recs = this.childAttendanceMap[Number(this.selectedChildFilter)] || [];
+        if (recs.length === 0) return 100.0;
+        const presentOrJustified = recs.filter((r: any) => r.status === 'presente' || r.status === 'justificado').length;
+        return Number(((presentOrJustified / recs.length) * 100).toFixed(1));
+      }
+    }
+
     const totalStudents = 120;
     if (this.selectedDateFilter === 'ALL') {
       return 96.8;
@@ -307,7 +385,28 @@ export class JustificationsComponent implements OnInit {
   }
 
   get dailyAttendanceDetail(): string {
-    const totalStudents = 120;
+    const user = this.currentUser();
+    if (user && (user.rol === 'padre' || user.rol?.name === 'padre')) {
+      if (this.selectedChildFilter === 'ALL') {
+        let present = 0, late = 0, absent = 0, justified = 0;
+        this.students.forEach(s => {
+          const recs = this.childAttendanceMap[s.id] || [];
+          present += recs.filter((r: any) => r.status === 'presente').length;
+          late += recs.filter((r: any) => r.status === 'tarde').length;
+          absent += recs.filter((r: any) => r.status === 'ausente').length;
+          justified += recs.filter((r: any) => r.status === 'justificado').length;
+        });
+        return `${present} asistencias, ${late} tardanzas, ${absent} ausencias (${justified} justificadas)`;
+      } else {
+        const recs = this.childAttendanceMap[Number(this.selectedChildFilter)] || [];
+        const present = recs.filter((r: any) => r.status === 'presente').length;
+        const late = recs.filter((r: any) => r.status === 'tarde').length;
+        const absent = recs.filter((r: any) => r.status === 'ausente').length;
+        const justified = recs.filter((r: any) => r.status === 'justificado').length;
+        return `${present} presentes, ${late} tardanzas, ${absent} ausentes (${justified} justificadas)`;
+      }
+    }
+
     if (this.selectedDateFilter === 'ALL') {
       return 'Promedio mensual de asistencia';
     }
@@ -318,8 +417,19 @@ export class JustificationsComponent implements OnInit {
     if (count === 40) {
       return '80 presentes y 40 justificados';
     }
-    const attended = Math.max(0, totalStudents - count);
+    const attended = Math.max(0, 120 - count);
     return `${attended} presentes y ${count} justificados`;
+  }
+
+  get selectedChildAttendanceStats(): { present: number; late: number; absent: number; justified: number; total: number } {
+    const recs = this.selectedChild ? (this.childAttendanceMap[this.selectedChild.id] || []) : [];
+    return {
+      present: recs.filter((r: any) => r.status === 'presente').length,
+      late: recs.filter((r: any) => r.status === 'tarde').length,
+      absent: recs.filter((r: any) => r.status === 'ausente').length,
+      justified: recs.filter((r: any) => r.status === 'justificado').length,
+      total: recs.length
+    };
   }
 
   updateStatus(item: any, newStatus: string) {
