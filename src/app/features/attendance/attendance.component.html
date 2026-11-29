@@ -83,11 +83,7 @@
           <h2>Historial Diario de Asistencia del Estudiante</h2>
           <span class="date-badge">Año Lectivo 2026</span>
         </div>
-        <div *ngIf="isLoadingData" class="loading-spinner-box">
-          <div class="spinner"></div>
-          <span>Cargando historial de asistencias...</span>
-        </div>
-        <div *ngIf="!isLoadingData" class="table-wrapper">
+        <div class="table-wrapper">
           <table class="grid-table">
             <thead>
               <tr>
@@ -290,11 +286,7 @@
       }
 
       <form (ngSubmit)="onSubmitAttendance()" class="attendance-form">
-        <div *ngIf="isLoadingData" class="loading-spinner-box">
-          <div class="spinner"></div>
-          <span>Cargando nómina y registro de asistencia del aula...</span>
-        </div>
-        <div *ngIf="!isLoadingData" class="table-wrapper">
+        <div class="table-wrapper">
           <table class="grid-table">
             <thead>
               <tr>
@@ -403,4 +395,5 @@
     </div>
   }
 </div>
+
 
