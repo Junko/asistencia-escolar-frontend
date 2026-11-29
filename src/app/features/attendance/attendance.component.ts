@@ -168,11 +168,11 @@ export class AttendanceComponent implements OnInit {
     this.attendanceDate = this.todayDate;
     this.checkWeekendAndFuture();
     this.loadSchedules();
-    this.onShiftChange();
-    this.loadCourses();
 
     if (this.currentUser()?.rol === 'padre') {
       this.loadParentChildrenData();
+    } else {
+      this.loadCourses();
     }
   }
 
@@ -404,6 +404,11 @@ export class AttendanceComponent implements OnInit {
     this.adminBypassConfirmed = false;
     this.successMessage = '';
     this.errorMessage = '';
+    this.checkWeekendAndFuture();
+    if (this.isWeekend || this.isFutureDate) {
+      this.isLoadingData = false;
+      this.cdr.detectChanges();
+    }
     this.loadCourseStudents();
   }
 
@@ -606,5 +611,6 @@ export class AttendanceComponent implements OnInit {
     return Math.round(((this.parentCountPresent + this.parentCountJustified) / total) * 100);
   }
 }
+
 
 
