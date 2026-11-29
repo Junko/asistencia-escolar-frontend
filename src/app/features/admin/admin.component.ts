@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+﻿import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentService } from '../../core/services/student.service';
@@ -16,6 +16,8 @@ export class AdminComponent implements OnInit {
   private readonly chatbotService = inject(ChatbotService);
 
   students: any[] = [];
+  loadingStudents = false;
+  loadingLogs = false;
   logs: any[] = [];
 
   // Formulario de nuevo estudiante
@@ -37,6 +39,7 @@ export class AdminComponent implements OnInit {
   }
 
   loadStudents() {
+    this.loadingStudents = true;
     this.studentService.getAllStudents().subscribe({
       next: (data) => (this.students = data),
       error: (err) => console.error('Error al cargar alumnos:', err),
@@ -86,3 +89,4 @@ export class AdminComponent implements OnInit {
     }
   }
 }
+

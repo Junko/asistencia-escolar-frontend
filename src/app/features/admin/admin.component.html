@@ -1,4 +1,4 @@
-<div class="admin-container">
+﻿<div class="admin-container">
   <!-- Cajas Resumen Administrativo -->
   <div class="summary-cards-row">
     <div class="stat-card">
@@ -65,7 +65,7 @@
         <h2>Nómina de Estudiantes</h2>
       </div>
 
-      <div class="table-wrapper">
+      <div *ngIf="loadingStudents" class="loading-spinner-box"><div class="spinner"></div><span>Cargando nómina de estudiantes...</span></div>`n      <div *ngIf="!loadingStudents" class="table-wrapper">
         <table class="grid-table">
           <thead>
             <tr>
@@ -134,5 +134,6 @@
     </div>
   </div>
 </div>
+
 
 

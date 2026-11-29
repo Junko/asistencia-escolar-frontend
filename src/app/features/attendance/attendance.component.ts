@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef, NgZone } from '@angular/core';
+﻿import { Component, OnInit, inject, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -30,6 +30,7 @@ export class AttendanceComponent implements OnInit {
   currentUser = this.authService.currentUser;
 
   courses: any[] = [];
+  isLoadingData = true;
   students: any[] = [];
   attendanceDate = '';
   selectedCourseId = 1;
@@ -218,11 +219,13 @@ export class AttendanceComponent implements OnInit {
 
   loadParentAttendanceHistory() {
     if (!this.selectedChild) return;
+    this.isLoadingData = true;
     this.attendanceService.getStudentAttendanceHistory(this.selectedChild.id).subscribe({
       next: (records) => {
         this.parentAttendanceRecords = records || [];
         this.justificationService.getAllJustifications().subscribe({
           next: (justs) => {
+            this.isLoadingData = false;
             this.parentJustifications = (justs || []).filter(
               (j: any) => j.student && j.student.id === this.selectedChild.id
             );
@@ -263,6 +266,7 @@ export class AttendanceComponent implements OnInit {
 
   loadCourseStudents() {
     this.checkWeekendAndFuture();
+    this.isLoadingData = true;
     this.studentService.getAllStudents().subscribe({
       next: (data) => {
         // Filtrar por el curso seleccionado
@@ -598,3 +602,4 @@ export class AttendanceComponent implements OnInit {
     return Math.round(((this.parentCountPresent + this.parentCountJustified) / total) * 100);
   }
 }
+
