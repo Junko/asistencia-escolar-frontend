@@ -218,7 +218,7 @@ export class AttendanceComponent implements OnInit {
   parentJustifications: any[] = [];
 
   loadParentAttendanceHistory() {
-    if (!this.selectedChild) return;
+    if (!this.selectedChild) { this.isLoadingData = false; return; }
     this.isLoadingData = true;
     this.attendanceService.getStudentAttendanceHistory(this.selectedChild.id).subscribe({
       next: (records) => {
@@ -231,11 +231,12 @@ export class AttendanceComponent implements OnInit {
             );
             this.cdr.detectChanges();
           },
-          error: () => this.cdr.detectChanges()
+          error: () => { this.isLoadingData = false; this.cdr.detectChanges(); }
         });
       },
       error: () => {
         this.parentAttendanceRecords = [];
+        this.isLoadingData = false;
         this.cdr.detectChanges();
       }
     });
@@ -291,6 +292,7 @@ export class AttendanceComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error al cargar alumnos del curso:', err);
+        this.isLoadingData = false;
         this.cdr.detectChanges();
       },
     });
@@ -346,7 +348,7 @@ export class AttendanceComponent implements OnInit {
     if (!this.attendanceDate) return;
 
     this.checkWeekendAndFuture();
-    if (this.isFutureDate || this.isWeekend) return;
+    if (this.isFutureDate || this.isWeekend) { this.isLoadingData = false; return; }
 
     this.attendanceService
       .getCourseAttendanceReport(this.selectedCourseId, this.attendanceDate)
@@ -367,10 +369,12 @@ export class AttendanceComponent implements OnInit {
               this.hasExistingRecords = false;
               this.isEditing = false; // Espera a presionar "Tomar Asistencia"
             }
+            this.isLoadingData = false;
             this.cdr.detectChanges();
           });
         },
         error: (err) => {
+          this.isLoadingData = false;
           this.ngZone.run(() => {
             console.error('Error al verificar asistencia existente:', err);
             this.cdr.detectChanges();
@@ -602,4 +606,5 @@ export class AttendanceComponent implements OnInit {
     return Math.round(((this.parentCountPresent + this.parentCountJustified) / total) * 100);
   }
 }
+
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentService } from '../../core/services/student.service';
@@ -42,6 +42,7 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
   allStudents: any[] = [];      // TODOS los estudiantes para búsqueda QR global
   justifications: any[] = [];
   attendanceSheet: { [studentId: number]: any } = {};
+  isLoadingData = true;
 
   selectedCourseId = 0;
   selectedShift: 'mañana' | 'tarde' = 'mañana';
@@ -265,6 +266,7 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
   }
 
   loadCourseData() {
+    this.isLoadingData = true;
     this.studentService.getAllStudents().subscribe({
       next: (data) => {
         // Guardar todos los estudiantes para la búsqueda global del QR
@@ -1080,3 +1082,4 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
     }
   }
 }
+
