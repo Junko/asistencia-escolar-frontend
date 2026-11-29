@@ -47,6 +47,16 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
   selectedCourseId = 0;
   selectedShift: 'mañana' | 'tarde' = 'mañana';
   attendanceDate = new Date().toISOString().split('T')[0];
+    getMostRecentWeekday(): string {
+    const d = new Date();
+    const day = d.getDay(); // 0 = Domingo, 6 = Sábado
+    if (day === 0) {
+      d.setDate(d.getDate() - 2); // Retroceder a Viernes
+    } else if (day === 6) {
+      d.setDate(d.getDate() - 1); // Retroceder a Viernes
+    }
+    return d.toISOString().split('T')[0];
+  }
 
   // Control de fecha válida
   todayDate = new Date().toISOString().split('T')[0];
@@ -1082,6 +1092,7 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
     }
   }
 }
+
 
 
 

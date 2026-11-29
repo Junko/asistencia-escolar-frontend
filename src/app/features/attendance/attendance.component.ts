@@ -165,7 +165,7 @@ export class AttendanceComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.attendanceDate = this.todayDate;
+    this.attendanceDate = this.getMostRecentWeekday();
     this.checkWeekendAndFuture();
     this.loadSchedules();
 
@@ -611,6 +611,7 @@ export class AttendanceComponent implements OnInit {
     return Math.round(((this.parentCountPresent + this.parentCountJustified) / total) * 100);
   }
 }
+
 
 
 
