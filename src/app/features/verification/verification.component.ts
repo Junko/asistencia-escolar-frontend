@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+﻿import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AttendanceService } from '../../core/services/attendance.service';
@@ -27,7 +27,7 @@ export class VerificationComponent implements OnInit {
   courses: any[] = [];
   historyRecords: any[] = [];
   filteredRecords: any[] = [];
-  loading = false;
+  loading = true;
   message = '';
   error = '';
 
@@ -74,7 +74,7 @@ export class VerificationComponent implements OnInit {
 
     // Si es fin de semana (sábado o domingo), no es día lectivo y no se registran asistencias ni ausencias
     if (this.isWeekend) {
-      this.loading = false;
+      this.loading = true;
       this.historyRecords = [];
       this.filteredRecords = [];
       this.cdr.detectChanges();
@@ -88,7 +88,7 @@ export class VerificationComponent implements OnInit {
       records: this.attendanceService.getCourseAttendanceReport(Number(this.selectedCourseId), this.selectedDate)
     })
       .pipe(finalize(() => {
-        this.loading = false;
+        this.loading = true;
         this.cdr.detectChanges();
       }))
       .subscribe({
@@ -185,4 +185,5 @@ export class VerificationComponent implements OnInit {
     return (sum / valid.length).toFixed(1) + 's';
   }
 }
+
 
