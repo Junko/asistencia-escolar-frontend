@@ -442,6 +442,17 @@ export class AttendanceComponent implements OnInit {
     setTimeout(() => (this.successMessage = ''), 4000);
   }
 
+    cancelEditing() {
+    this.isEditing = false;
+    this.stopSessionTimer();
+    this.sessionStartMs = null;
+    this.sessionElapsedSeconds = 0;
+    this.errorMessage = '';
+    this.successMessage = 'Edición cancelada. Se restablecieron los registros originales.';
+    this.loadExistingAttendanceReport();
+    setTimeout(() => (this.successMessage = ''), 3500);
+  }
+
   deleteDayRecords() {
     if (!confirm(`¿Está seguro de eliminar TODOS los registros de asistencia del día ${this.attendanceDate}?`)) return;
 
@@ -535,7 +546,7 @@ export class AttendanceComponent implements OnInit {
           this.isEditing = false; // Bloquear planilla de inmediato tras guardar
           this.hasExistingRecords = true;
           this.adminBypassConfirmed = false;
-          this.successMessage = 'Planilla de asistencia registrada y guardada exitosamente.';
+          this.successMessage = '✅ ¡PLANILLA REGISTRADA CORRECTAMENTE! La asistencia de todos los alumnos ha sido guardada en la base de datos.';
           this.loadExistingAttendanceReport(); // Refrescar reporte oficial
           this.cdr.detectChanges(); // Actualización reactiva inmediata
           setTimeout(() => {
@@ -611,6 +622,7 @@ export class AttendanceComponent implements OnInit {
     return Math.round(((this.parentCountPresent + this.parentCountJustified) / total) * 100);
   }
 }
+
 
 
 

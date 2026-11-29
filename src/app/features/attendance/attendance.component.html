@@ -185,6 +185,14 @@
       <div class="action-controls-box">
         <button 
           type="button" 
+          *ngIf="isEditing" 
+          class="btn-control"
+          style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;"
+          (click)="cancelEditing()">
+          ↩ Volver / Descartar
+        </button>
+        <button 
+          type="button" 
           *ngIf="!isEditing && !hasExistingRecords" 
           class="btn-control btn-enable"
           [disabled]="isWeekend || isFutureDate || (!isAdmin() && isOutsideScheduleWindow())"
@@ -381,19 +389,29 @@
           </table>
         </div>
 
-        <div class="actions-row" *ngIf="isEditing && !isWeekend">
+        <div class="actions-row" *ngIf="isEditing && !isWeekend" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
           <button 
             type="submit" 
             class="btn btn-save" 
             [disabled]="students.length === 0 || isSaving"
             style="min-width: 290px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
             <span *ngIf="isSaving" style="display: inline-block; width: 14px; height: 14px; border: 2px solid #ffffff; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
-            {{ isSaving ? '⏳ Guardando Planilla...' : '💾 Registrar / Guardar Planilla de Asistencia' }}
+            {{ isSaving ? '⏳ Guardando en Base de Datos...' : '💾 Registrar / Guardar Planilla de Asistencia' }}
+          </button>
+
+          <button 
+            type="button" 
+            (click)="cancelEditing()" 
+            [disabled]="isSaving"
+            class="btn" 
+            style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-weight: 700; padding: 10px 20px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            ↩ Cancelar / Volver Atrás
           </button>
         </div>
       </form>
     </div>
   }
 </div>
+
 
 
