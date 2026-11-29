@@ -1,4 +1,4 @@
-<div class="academic-container">
+﻿<div class="academic-container">
   <!-- Navegación por Pestañas -->
   <div class="tab-bar">
     <button class="tab-btn" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'">
@@ -310,23 +310,10 @@
     <div class="card card-form" style="border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
       
       <!-- HEADER PRINCIPAL -->
-      <div class="card-header" style="background: #003962; color: #ffffff; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 10px;">
-            <span>⏰</span> Configuración de Horarios Escolares Institucionales
-          </h3>
-          <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: #b3d1e6;">
-            Configuración oficial leída directamente desde la base de datos MySQL (<code style="background: rgba(255,255,255,0.15); padding: 2px 6px; border-radius: 4px; color: #ffffff;">CONFIGURACION_HORARIOS</code>).
-          </p>
-        </div>
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <span style="font-size: 0.78rem; padding: 5px 12px; border-radius: 20px; font-weight: 700; background: rgba(255,255,255,0.15); color: #ffffff;">
-            {{ isEditingSchedules ? '✏️ MODO EDICIÓN' : '🔒 REGISTRO VIGENTE' }}
-          </span>
-          <button type="button" (click)="loadSchedules()" class="btn-cancel" style="background: rgba(255,255,255,0.15); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; font-size: 0.82rem; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <span>🔄</span> Recargar BD
-          </button>
-        </div>
+      <div class="card-header" style="background: #003962; color: #ffffff; padding: 1.25rem 1.5rem;">
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffffff;">
+          Configuración de Horarios Escolares
+        </h3>
       </div>
 
       <div class="card-body" style="padding: 1.5rem; background: #f8fafc;">
@@ -727,3 +714,4 @@
     </div>
   </div>
 </div>
+

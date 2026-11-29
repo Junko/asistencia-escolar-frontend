@@ -27,6 +27,40 @@ export class VerificationComponent implements OnInit {
   courses: any[] = [];
   historyRecords: any[] = [];
   filteredRecords: any[] = [];
+  currentPage = 1;
+  pageSize = 15;
+
+  get totalPages(): number {
+    return Math.ceil((this.filteredRecords.length || 0) / this.pageSize) || 1;
+  }
+
+  get paginatedRecords(): any[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredRecords.slice(start, start + this.pageSize);
+  }
+
+  setPage(page: number) {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+      this.cdr.detectChanges();
+    }
+  }
+
+  get pagesArray(): number[] {
+    const total = this.totalPages;
+    const current = this.currentPage;
+    const maxVisible = 5;
+    let start = Math.max(1, current - 2);
+    let end = Math.min(total, start + maxVisible - 1);
+    if (end - start < maxVisible - 1) {
+      start = Math.max(1, end - maxVisible + 1);
+    }
+    const pages = [];
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    return pages;
+  }
   loading = true;
   message = '';
   error = '';
@@ -152,6 +186,7 @@ export class VerificationComponent implements OnInit {
     }
 
     this.filteredRecords = result;
+    this.currentPage = 1;
   }
 
   get countPresent(): number {
@@ -218,3 +253,4 @@ export class VerificationComponent implements OnInit {
     document.body.removeChild(link);
   }
 }
+

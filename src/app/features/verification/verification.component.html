@@ -165,9 +165,50 @@
               </td>
             </tr>
           </tbody>
-        </table>
+                </table>
+      </div>
+
+      <!-- Control de Paginación de 15 en 15 -->
+      <div *ngIf="filteredRecords.length > pageSize" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; flex-wrap: wrap; gap: 12px;">
+        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">
+          Mostrando {{ ((currentPage - 1) * pageSize) + 1 }} a {{ (currentPage * pageSize) > filteredRecords.length ? filteredRecords.length : (currentPage * pageSize) }} de {{ filteredRecords.length }} registros
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <button 
+            type="button" 
+            [disabled]="currentPage === 1" 
+            (click)="setPage(currentPage - 1)" 
+            class="btn" 
+            style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 0.82rem; font-weight: 700; border-radius: 6px; cursor: pointer;"
+            [style.opacity]="currentPage === 1 ? '0.5' : '1'">
+            ◀ Anterior
+          </button>
+
+          <button 
+            *ngFor="let p of pagesArray" 
+            type="button" 
+            (click)="setPage(p)" 
+            class="btn" 
+            [style.background]="p === currentPage ? '#003962' : '#ffffff'" 
+            [style.color]="p === currentPage ? '#ffffff' : '#334155'" 
+            [style.border]="p === currentPage ? '1px solid #003962' : '1px solid #cbd5e1'" 
+            style="min-width: 32px; padding: 5px 10px; font-size: 0.82rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+            {{ p }}
+          </button>
+
+          <button 
+            type="button" 
+            [disabled]="currentPage === totalPages" 
+            (click)="setPage(currentPage + 1)" 
+            class="btn" 
+            style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 5px 12px; font-size: 0.82rem; font-weight: 700; border-radius: 6px; cursor: pointer;"
+            [style.opacity]="currentPage === totalPages ? '0.5' : '1'">
+            Siguiente ▶
+          </button>
+        </div>
       </div>
     </div>
   </div>
 </div>
+
 
