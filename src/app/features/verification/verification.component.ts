@@ -184,6 +184,37 @@ export class VerificationComponent implements OnInit {
     const sum = valid.reduce((acc, r) => acc + (r.sessionDurationSeconds || r.durationSeconds), 0);
     return (sum / valid.length).toFixed(1) + 's';
   }
+
+  exportToExcel() {
+    if (!this.filteredRecords || this.filteredRecords.length === 0) {
+      alert('No hay registros disponibles para exportar en esta fecha.');
+      return;
+    }
+
+    // Encabezados en formato CSV compatible con Excel
+    const headers = ['Fecha', 'Estudiante', 'DNI', 'Aula / Grado', 'Turno', 'Hora Entrada', 'Duración (seg)', 'Estado', 'Observación'];
+    
+    const rows = this.filteredRecords.map(r => [
+      `"${r.date || this.selectedDate}"`,
+      `"${r.student ? r.student.firstName + ' ' + r.student.lastName : 'Estudiante'}"`,
+      `"${r.student?.dni || ''}"`,
+      `"${r.student?.course?.name || '3ro de Secundaria'}"`,
+      `"${(r.shift || r.student?.shift || 'mañana').toUpperCase()}"`,
+      `"${r.checkInTime || '--:--'}"`,
+      `"${r.durationSeconds || r.sessionDurationSeconds || 0}"`,
+      `"${(r.status || 'ausente').toUpperCase()}"`,
+      `"${(r.justificationReason || '').replace(/"/g, '""')}"`
+    ]);
+
+    // Usar BOM \uFEFF para que Excel reconozca tildes y caracteres en español correctamente
+    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Reporte_Asistencias_${this.selectedDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 }
-
-

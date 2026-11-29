@@ -73,30 +73,35 @@
 
   <!-- Tabla Histórica de Registro de Asistencia -->
   <div class="card">
-    <div class="card-header">
-      <h3>Historial General de Asistencia del Día</h3>
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <h3>Historial General de Asistencia del Día ({{ filteredRecords.length }})</h3>
+      <button 
+        type="button" 
+        (click)="exportToExcel()" 
+        class="btn" 
+        style="background: #166534; color: #ffffff; font-weight: 700; font-size: 0.85rem; padding: 7px 16px; border-radius: 6px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;"
+        title="Descargar reporte en formato Excel / CSV">
+        <span>📊</span> Descargar en Excel
+      </button>
     </div>
     <div class="card-body">
-      <div *ngIf="loading" class="loading-spinner-box">
-        <div class="spinner"></div>
-        <span>Cargando historial de asistencias de la fecha...</span>
-      </div>
+      
 
-      <div *ngIf="!loading && isWeekend" class="empty-state" style="padding: 40px 20px; text-align: center;">
+      <div *ngIf="isWeekend" class="empty-state" style="padding: 40px 20px; text-align: center;">
         <h4 style="color: #0369a1; margin-bottom: 8px; font-size: 1.15rem;">Fin de semana ({{ dayName }})</h4>
         <p style="color: #64748b; max-width: 520px; margin: 0 auto; font-size: 0.95rem;">
           No hay clases en fines de semana. Las inasistencias solo se computan en días lectivos escolares hábiles (lunes a viernes).
         </p>
       </div>
 
-      <div *ngIf="!loading && !isWeekend && filteredRecords.length === 0" class="empty-state" style="padding: 40px 20px; text-align: center;">
+      <div *ngIf="!isWeekend && filteredRecords.length === 0" class="empty-state" style="padding: 40px 20px; text-align: center;">
         <h4 style="color: #475569; margin-bottom: 8px; font-size: 1.15rem;">Sin registros de asistencia</h4>
         <p style="color: #64748b; max-width: 520px; margin: 0 auto; font-size: 0.95rem;">
           No se encontraron registros de asistencia guardados para los criterios seleccionados en esta fecha.
         </p>
       </div>
 
-      <div *ngIf="!loading && filteredRecords.length > 0" class="table-wrapper">
+      <div *ngIf="filteredRecords.length > 0" class="table-wrapper">
         <table class="grid-table">
           <thead>
             <tr>
@@ -165,3 +170,4 @@
     </div>
   </div>
 </div>
+
