@@ -1,4 +1,4 @@
-<div class="justifications-container">
+﻿<div class="justifications-container">
   <!-- SELECTOR DE HIJO PARA PADRES CON MÚLTIPLES HIJOS (COMBOBOX IDÉNTICO A ASISTENCIAS) -->
   <div *ngIf="currentUser()?.rol === 'padre' && students.length > 1" class="children-selector-card" style="margin-bottom: 1.25rem;">
     <div class="selector-info">
@@ -177,13 +177,7 @@
         <h3>Historial y Estado de Solicitudes ({{ filteredJustifications.length }})</h3>
       </div>
       <div class="card-body">
-        <!-- Spinner Animado -->
-        <div *ngIf="loading" class="loading-spinner-box">
-          <div class="spinner"></div>
-          <p>Cargando lista de justificaciones...</p>
-        </div>
-
-        <!-- Barra de Filtros de Justificaciones (Filtro por Día y por Hijo) -->
+        <!-- Barra de Filtros de Justificaciones (Filtro por Día y por Hijo) - SIEMPRE FIJA ARRIBA -->
         <div class="filter-card" style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 16px; background: #f8fafc; padding: 14px 20px; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <label for="justDateFilter" style="font-size: 0.8rem; font-weight: 700; color: #003962;">Filtrar por Día:</label>
@@ -220,6 +214,12 @@
               Restablecer Filtros
             </button>
           </div>
+        </div>
+
+                <!-- Spinner Animado DEBAJO de los filtros -->
+        <div *ngIf="loading" class="loading-spinner-box">
+          <div class="spinner"></div>
+          <p>Cargando lista de justificaciones...</p>
         </div>
 
         <div *ngIf="!loading && justifications.length === 0" class="empty-state">
@@ -377,3 +377,4 @@
     </div>
   </div>
 </div>
+

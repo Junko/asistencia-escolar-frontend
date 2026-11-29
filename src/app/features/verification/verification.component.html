@@ -1,4 +1,4 @@
-<div class="verification-container">
+﻿<div class="verification-container">
   <!-- Tarjetas KPI Resumen de la Fecha -->
   <div class="metrics-summary">
     <div class="summary-item total">
@@ -77,8 +77,9 @@
       <h3>Historial General de Asistencia del Día</h3>
     </div>
     <div class="card-body">
-      <div *ngIf="loading" class="loading-state">
-        <p>Cargando historial de asistencias de la fecha...</p>
+      <div *ngIf="loading" class="loading-spinner-box">
+        <div class="spinner"></div>
+        <span>Cargando historial de asistencias de la fecha...</span>
       </div>
 
       <div *ngIf="!loading && isWeekend" class="empty-state" style="padding: 40px 20px; text-align: center;">

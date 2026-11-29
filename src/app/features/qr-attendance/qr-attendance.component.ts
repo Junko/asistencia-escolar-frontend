@@ -1083,3 +1083,4 @@ export class QrAttendanceComponent implements OnInit, OnDestroy {
   }
 }
 
+
